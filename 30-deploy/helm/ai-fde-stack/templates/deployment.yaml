@@ -1,0 +1,330 @@
+# AI FDE Stack — reference deployment manifest
+#
+# Deliberately a single file: on a customer site you `kubectl apply -f` one
+# object graph and can read it end to end. Split it into a proper chart later.
+#
+# Requires Kubernetes >= 1.25 (PodSecurityPolicy was removed there, and this
+# stack targets K3s 1.29+). Pod Security Admission replaces PSP.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-fde-stack
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+{{- if .Values.secrets.create }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.secrets.existingSecret | default "ai-fde-stack-secrets" }}
+  namespace: ai-fde-stack
+type: Opaque
+stringData:
+  LITELLM_API_KEY: {{ .Values.secrets.litellmApiKey | quote }}
+  DATABASE_URL: {{ .Values.secrets.databaseUrl | quote }}
+  ADMIN_TOKEN: {{ .Values.secrets.adminToken | quote }}
+  TAVILY_API_KEY: {{ .Values.secrets.tavilyApiKey | quote }}
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-fde-stack-config
+  namespace: ai-fde-stack
+data:
+  agents.yaml: |
+    agents:
+      web-search:
+        name: "Web Search Assistant"
+        name_zh: "联网搜索助手"
+        description: "Answers with fresh web information when the question needs it"
+        model: {{ .Values.agent.env.DEFAULT_LLM_MODEL | quote }}
+        temperature: 0.7
+        max_tokens: 4096
+        enabled: true
+        max_search_rounds: 1          # hard cost cap: one search per turn
+        tavily_key: ""
+        tools:
+          - tavily_search
+        system_prompt: |
+          You are a search assistant. Search only when the answer depends on
+          information that changes over time; otherwise answer directly.
+---
+{{- if .Values.postgresql.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ai-fde-stack-postgres-data
+  namespace: ai-fde-stack
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.postgresql.storageClass | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.postgresql.storageSize }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ai-fde-stack-postgres
+  namespace: ai-fde-stack
+spec:
+  serviceName: ai-fde-stack-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-fde-stack-postgres
+  template:
+    metadata:
+      labels:
+        app: ai-fde-stack-postgres
+    spec:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: {{ .Values.postgresql.image | quote }}
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: {{ .Values.postgresql.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.postgresql.username | quote }}
+            - name: POSTGRES_PASSWORD
+              value: {{ .Values.postgresql.password | quote }}
+          resources:
+{{ toYaml .Values.postgresql.resources | indent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ai-fde-stack-postgres-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-fde-stack-postgres
+  namespace: ai-fde-stack
+spec:
+  selector:
+    app: ai-fde-stack-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-fde-stack
+  namespace: ai-fde-stack
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: ai-fde-stack
+  template:
+    metadata:
+      labels:
+        app: ai-fde-stack
+    spec:
+      securityContext:
+        runAsUser: {{ .Values.security.runAsUser }}
+        runAsGroup: {{ .Values.security.runAsGroup }}
+        seccompProfile:
+          type: {{ .Values.security.seccompProfile.type }}
+      # Agents are stateless: sessions live in Postgres, so replicas spread freely.
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values: ["ai-fde-stack"]
+      initContainers:
+        # ConfigMap mounts are read-only; the admin API rewrites agents.yaml.
+        # Copy once into an emptyDir the app can write.
+        - name: seed-config
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sh", "-c", "cp /configmap/agents.yaml /runtime-config/agents.yaml && chmod 660 /runtime-config/agents.yaml"]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: configmap
+              mountPath: /configmap
+              readOnly: true
+            - name: runtime-config
+              mountPath: /runtime-config
+      containers:
+        - name: agent
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "ai-fde-stack-secrets" }}
+                  key: DATABASE_URL
+            - name: LITELLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "ai-fde-stack-secrets" }}
+                  key: LITELLM_API_KEY
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "ai-fde-stack-secrets" }}
+                  key: ADMIN_TOKEN
+                  optional: true
+            - name: TAVILY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | default "ai-fde-stack-secrets" }}
+                  key: TAVILY_API_KEY
+                  optional: true
+            - name: AGENT_CONFIG_PATH
+              value: /app/config/agents.yaml
+            - name: LITELLM_API_BASE
+              value: {{ .Values.agent.env.LITELLM_API_BASE | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.agent.env.LOG_LEVEL | quote }}
+            - name: DEFAULT_LLM_MODEL
+              value: {{ .Values.agent.env.DEFAULT_LLM_MODEL | quote }}
+            - name: USE_REASONING
+              value: {{ .Values.agent.env.USE_REASONING | quote }}
+            - name: CORS_ORIGINS
+              value: {{ .Values.agent.env.CORS_ORIGINS | quote }}
+          resources:
+{{ toYaml .Values.agent.resources | indent 12 }}
+          securityContext:
+            readOnlyRootFilesystem: {{ .Values.security.readOnlyRootFilesystem }}
+            allowPrivilegeEscalation: {{ .Values.security.allowPrivilegeEscalation }}
+            capabilities:
+              drop: {{ .Values.security.capabilities.drop | toJson }}
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /app/config
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: configmap
+          configMap:
+            name: ai-fde-stack-config
+        - name: runtime-config
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-fde-stack
+  namespace: ai-fde-stack
+spec:
+  selector:
+    app: ai-fde-stack
+  ports:
+    - port: 8000
+      targetPort: 8000
+      name: http
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-fde-stack
+  namespace: ai-fde-stack
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ai-fde-stack
+                port:
+                  number: 8000
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-fde-stack
+  namespace: ai-fde-stack
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Only same-namespace callers and the ingress controller.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ai-fde-stack
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app: ai-fde-stack-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+{{- if .Values.networkPolicy.allowInternetHttps }}
+    # Model gateway / search API over HTTPS. Narrow this to your gateway CIDR.
+    - ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
+{{- end }}

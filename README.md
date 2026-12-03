@@ -1,48 +1,81 @@
-# 🦞 Feishu AI FDE Toolkit
+# AI FDE Stack
 
-飞书 AI 现场交付工程师工具链 — Agent 开发 + 部署平台
+**English** · [简体中文](README.zh-CN.md)
 
-## 架构
+A bilingual, field-tested reference stack for **delivering** enterprise AI — not for demoing it.
 
-```
-客户 Chatbox → OpenAI API → Agent Platform → AI Gateway → LLM
-                               │
-                          ┌────┴────┐
-                     Admin API   PostgreSQL
-                          │       (无状态)
-                     Admin Web UI
-```
+Most open-source agent projects assume a cloud account, a public network, and a developer laptop.
+This one assumes the opposite: a customer's private network, an air-gapped 2-node cluster, a
+gateway you don't control, and a reviewer asking "how much does one conversation cost?"
 
-## 快速开始
+> Status: **v0.1 (pre-1.0)** — the runtime and local deploy path are verified; the eval suite and
+> postmortems are skeletons you are invited to fill in.
+
+---
+
+## The 15-minute path
 
 ```bash
-# 1. 构建
-bash build.sh
-
-# 2. 部署 (Docker)
-docker compose -f deploy/docker-compose.yml up -d
-
-# 3. 部署 (K3s, 2节点)
-#    Master: bash deploy/k3s/images/install-k3s-master.sh
-#    Worker: bash deploy/k3s/images/install-k3s-worker.sh <MASTER_IP>
-#    kubectl apply -f deploy/helm/feishu-agent/templates/
+cp .env.example .env        # set LITELLM_API_BASE / LITELLM_API_KEY / ADMIN_TOKEN
+docker compose up -d --build
+curl -s localhost:8000/v1/models | jq '.data[].id'
+open http://localhost:8000/docs
 ```
 
-## 访问地址
+No cloud account, no Kubernetes, no Python environment. Postgres comes up in the same compose file.
+`bash scripts/deploy-local.sh` does the same thing plus a smoke test, and is what CI runs.
 
-| 服务 | 地址 |
-|------|------|
-| OpenAI API | `POST /v1/chat/completions` |
-| Model List | `GET /v1/models` |
-| 管理后台 | `/admin` |
-| API 文档 | `/docs` |
+Kubernetes (2-node K3s, offline): see [30-deploy/](30-deploy/README.md).
 
-## 核心特性
+---
 
-- ✅ **OpenAI 兼容** — 客户 Chatbox 直接对接
-- ✅ **SSE 流式** — reasoning_content + content 分段输出
-- ✅ **智能搜索** — LLM 判断是否需要搜索，Tavily 引擎
-- ✅ **热配置** — 改 Prompt/Tavily Key 即时生效
-- ✅ **无状态** — PostgreSQL 会话存储，多节点共享
-- ✅ **K3s 部署** — 2 节点离线部署，安全基线内置
-- ✅ **省钱** — 最多 1 轮搜索，智能触发，结果限 3 条
+## What this is
+
+An **OpenAI-compatible agent runtime** plus everything around it that makes delivery survivable:
+
+| Layer | What lives here | Why it matters |
+|---|---|---|
+| [`00-architecture/`](00-architecture/README.md) | ADRs — the decisions, not the code | The part people actually learn from |
+| [`10-playbooks/`](10-playbooks/README.md) | Field delivery playbook + checklists | What you re-read at 2 a.m. on site |
+| [`20-runtime/`](20-runtime/README.md) | FastAPI runtime: SSE, tool-calling, stateless sessions | ~1,500 lines, no framework lock-in |
+| [`30-deploy/`](30-deploy/README.md) | Compose, Helm, K3s, security baseline, **gateway metrics** | Delivery is a deployment problem |
+| [`40-evals/`](40-evals/README.md) | Eval cases + runner (zero dependencies) | Turns opinions into numbers |
+| [`50-postmortems/`](50-postmortems/README.md) | Anonymised incident reviews | The most expensive content to write |
+
+## What this is not
+
+- Not a framework. There is no plugin API to learn, and no breaking changes to track.
+- Not a platform. No multi-tenant control plane, no billing, no SSO.
+- Not vendor-locked. Feishu (Lark) is **one adapter**, not the product.
+
+---
+
+## The five decisions that shaped it
+
+Each one has an ADR — read those before the code.
+
+1. **Stateless runtime** — sessions in Postgres, so replicas scale without sticky sessions. ([ADR-001](00-architecture/adr/001-stateless-runtime.md))
+2. **Hard cost cap** — the model may search at most once per turn, three results. ([ADR-002](00-architecture/adr/002-single-search-cost-cap.md))
+3. **Hand-rolled tool loop over LangGraph** — 200 lines you can debug beats a graph you can't. ([ADR-003](00-architecture/adr/003-runtime-without-langgraph.md))
+4. **Stream a reasoning block, then content** — clients need progress, not a spinner.
+5. **Pod security from day one** — read-only rootfs, dropped capabilities, no root: the security
+   review is the real gate in enterprise delivery, not the model choice.
+
+---
+
+## Topic index
+
+Everything I accumulate about full-stack AI — including gateway monitoring metrics, runtime design,
+offline delivery, evals — is catalogued in **[TOPICS.md](TOPICS.md)** (中文: [TOPICS.zh-CN.md](TOPICS.zh-CN.md)).
+Add a row there before adding a folder; that is what keeps this a framework instead of a junk drawer.
+
+---
+
+## Language policy
+
+Every document ships as a pair: `X.md` (English) and `X.zh-CN.md` (简体中文), each with a language
+switch on line 3. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[Apache-2.0](LICENSE) — patents included, which is what an enterprise legal review asks about.

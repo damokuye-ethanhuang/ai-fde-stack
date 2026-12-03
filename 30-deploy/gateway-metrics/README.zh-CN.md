@@ -32,6 +32,7 @@
 | 9 | 重试 / fallback 率 | 重试调用 / 总调用 | 网关元数据 | 把重试后成功的 200 当成一次成功 |
 | 10 | 流完成率 | 走到 `[DONE]` 的流 / 发起的流 | 网关 + 客户端 | 错误率里完全看不见 |
 | 11 | 用户请求 vs LLM 调用 | 行数 ÷ 每轮调用次数（一个 Agent 轮次 = 2 次） | SpendLogs + 应用知识 | 把调用数当请求数报 |
+| 12 | 思考强度 / 开关 | `metadata->'spend_logs_metadata'`（没有对应列） | 网关打点 | 提示词不落盘时还指望从 `proxy_server_request` 取 |
 
 > 我实测过的一个部署里，**约 90% 的 E2E 花在首 token 之前的排队上**，不是生成。
 > 只看 E2E 的看板会让整个团队去优化错误的那一层。优化任何东西之前，先把 TTFT 和 TPOT 拆开。
@@ -76,6 +77,26 @@ order by usd desc;
 **应用指标**（本仓库 `20-runtime`）—— TTFT/TPOT 直方图与并发 gauge，按请求模型打标签。
 它能反映客户端体验，但不能代替网关侧的真相。
 
+
+## 提示词不落盘时（企业环境的常态）
+
+多数客户部署里 `store_prompts_in_spend_logs` 是 `false`。一旦关掉，原先从请求体里读的东西就没了：
+`proxy_server_request`、`messages`、`response` 不写（或写成 `{}`）。这些面板会**悄悄坏掉**，不报错：
+
+| 面板 / 指标 | 依赖 | 关掉后 |
+|---|---|---|
+| 流完成率 | `proxy_server_request->>'stream'` | 流式标记读不到 |
+| 流式/非流式的延迟拆分 | 同上 | 两种模式无法区分 |
+| 图片处理量 | `image_stat_metadata` **或**请求体里的 `image_url` 探测 | 兜底路径失效（metadata 路径仍可用） |
+| 工具 / 工具调用次数 | 请求体 `tools` | 读不到 |
+| 思考强度、思考开关 | 请求体参数 | 读不到 —— 表里根本没有这两列 |
+
+**保持不落盘，同时还能拿到数字**：把这些字段打点进 `spend_logs_metadata`。只有
+`SpendLogsMetadata` 白名单里的键会留存，所以 `metadata.spend_logs_metadata` 是自定义键唯一的落点。
+完整方案、回调片段与 SQL：**[LiteLLM 打点](../litellm-instrumentation/README.zh-CN.md)**。
+
+一句话判断：**列和 `usage_object` 会留下，请求体不会。** 任何 SQL 里出现 `proxy_server_request`
+或 `messages` 的面板，都应当标注"仅提示词落盘开启时有效"，并在看板描述里写明。
 
 ## 一张真实看板到底在面板什么
 
@@ -175,6 +196,10 @@ SELECT COALESCE(SUM(COALESCE(
 FROM "LiteLLM_SpendLogs"
 WHERE "startTime" > now() - interval '24 hours';
 ```
+
+**命中率的覆盖率是"按上游"的，不是全局的。** `cached_tokens` 由厂商填充：合并组里可能一个模型每行都有、
+另一个一行都没有。此时按合并组算的命中率只除以"有值的行"，看起来就像缓存崩了。先按物理
+`model_group` 查填充率，并把填充率写进面板描述。
 
 ## 两条时间规矩
 

@@ -34,6 +34,7 @@ an argument waiting to happen.
 | 9 | Retry / fallback rate | retried calls / total calls | gateway metadata | counting a retried 200 as one success |
 | 10 | Stream completion | streams that reached `[DONE]` / streams started | gateway + client | invisible in error rate |
 | 11 | User requests vs LLM calls | rows ÷ calls per turn (an agent turn is 2 calls) | SpendLogs + app knowledge | reporting calls as requests |
+| 12 | Thinking effort / on-off | `metadata->'spend_logs_metadata'` (no column exists) | gateway instrumentation | expecting it in `proxy_server_request` when prompts are off |
 
 > On the deployment I measured, **~90% of E2E was queue wait before the first token**, not generation.
 > An E2E-only dashboard would have sent the whole team optimising the wrong layer. Always split TTFT
@@ -79,6 +80,29 @@ Use it to answer "is this slow because of us or because the queue is full?"
 **Application metrics** (this repo, `20-runtime`) — TTFT/TPOT histograms and inflight gauge, labelled
 by requested model. Useful for the client-visible experience; not a substitute for gateway truth.
 
+
+## When prompts are not stored (the usual enterprise setting)
+
+`store_prompts_in_spend_logs` is `false` in most customer deployments, and once it is, everything that
+used to be read out of the request body is gone: `proxy_server_request`, `messages`, `response` are
+not written (or written as `{}`). These panels break silently, not loudly:
+
+| Panel / metric | Depends on | Breaks when prompts are off |
+|---|---|---|
+| Stream completion rate | `proxy_server_request->>'stream'` | stream flag unreadable |
+| Streaming vs non-streaming latency split | same | modes become indistinguishable |
+| Images processed | `image_stat_metadata` **or** an `image_url` probe in the body | the fallback disappears (metadata path still works) |
+| Tools / tool-call counts | request body `tools` | unreadable |
+| Thinking effort, thinking on/off | request body parameters | unreadable — there is no column for either |
+
+Keep prompts off and still get the numbers: emit the fields into `spend_logs_metadata`. Only keys in
+the `SpendLogsMetadata` allowlist survive, so `metadata.spend_logs_metadata` is the one place custom
+keys can live. Full scheme, callback snippet and SQL:
+**[LiteLLM instrumentation](../litellm-instrumentation/README.md)**.
+
+Rule of thumb: **columns and `usage_object` survive; the request body does not.** Any panel whose SQL
+mentions `proxy_server_request` or `messages` should be treated as "only valid when prompt logging is
+on", and labelled that way in the dashboard description.
 
 ## What a real dashboard panels
 
@@ -182,6 +206,11 @@ SELECT COALESCE(SUM(COALESCE(
 FROM "LiteLLM_SpendLogs"
 WHERE "startTime" > now() - interval '24 hours';
 ```
+
+**Coverage is per upstream, not global.** `cached_tokens` is filled by the provider; one model in a
+merged group can report it for every row while another never does. A rate computed over a merged group
+then divides by only the rows that carry the field and reads as a cache collapse. Check the fill rate
+per physical `model_group` first, and write it in the panel description.
 
 ## Two rules for time
 

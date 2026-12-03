@@ -2,6 +2,9 @@
 
 [English](README.md) · **简体中文**
 
+[![ci](https://github.com/damokuye-ethanhuang/ai-fde-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/damokuye-ethanhuang/ai-fde-stack/actions/workflows/ci.yml)
+![license](https://img.shields.io/badge/license-Apache--2.0-blue)
+
 一个**面向交付**的企业 AI 参考栈 —— 不是用来演示的，是用来在客户内网跑起来的。
 
 多数开源 Agent 项目默认你有云账号、有公网、坐在自己电脑前。这个项目假设的正好相反：

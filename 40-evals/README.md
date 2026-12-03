@@ -18,6 +18,17 @@ python 40-evals/run_evals.py 40-evals/cases/web-search.json \
 Output: per-case PASS/FAIL with the reason, then pass rate, p50/p95 latency, total tokens.
 Exit code is non-zero if any case fails — usable in CI as-is.
 
+## Self-test without a model
+
+The runner has its own smoke test, so CI can prove the scorer works while you have no gateway:
+
+```bash
+python 40-evals/tests/mock_openai_server.py &
+python 40-evals/run_evals.py 40-evals/cases/web-search.json --endpoint http://127.0.0.1:8100
+```
+
+It returns a canned answer; 5/5 passing means the runner, not the model, is healthy.
+
 ## What to measure
 
 | Metric | Why it matters | Gotcha |

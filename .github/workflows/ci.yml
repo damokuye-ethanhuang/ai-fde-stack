@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: compile the runtime
+        run: python -m compileall -q 20-runtime/agent-platform
+      - name: validate eval suites (JSON)
+        run: |
+          python - <<'PY'
+          import glob, json, sys
+          files = glob.glob("40-evals/cases/*.json")
+          for f in files:
+              json.load(open(f, encoding="utf-8"))
+          print(f"{len(files)} suite(s) valid")
+          sys.exit(0 if files else 1)
+          PY
+      - name: validate compose file
+        run: docker compose config -q
+
+  evals-runner:
+    name: eval runner (against a mock model)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: start the mock OpenAI endpoint
+        run: |
+          python 40-evals/tests/mock_openai_server.py 8100 &
+          for i in $(seq 1 20); do
+            curl -fsS -m 1 http://127.0.0.1:8100/ && break || sleep 0.5
+          done
+      # This proves the runner scores, measures and exits correctly. It says
+      # nothing about answer quality — that needs a real gateway.
+      - name: run the baseline suite
+        run: |
+          python 40-evals/run_evals.py 40-evals/cases/web-search.json \
+            --endpoint http://127.0.0.1:8100 --out 40-evals/results/ci.json
+
+  compose-smoke:
+    name: compose smoke (build + health + admin closed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build and start
+        run: docker compose up -d --build
+      - name: wait for the app
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS -m 2 http://127.0.0.1:8000/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "app did not become ready"; docker compose logs --tail 80; exit 1
+      - name: smoke assertions
+        run: |
+          curl -fsS http://127.0.0.1:8000/ | tee /dev/stderr | grep -q 'AI FDE Stack'
+          curl -fsS http://127.0.0.1:8000/v1/models | grep -q '"web-search"'
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/agents)
+          echo "admin without token -> $code"
+          test "$code" = "503" -o "$code" = "401"
+      - name: logs
+        if: always()
+        run: docker compose logs --tail 80
+      - name: teardown
+        if: always()
+        run: docker compose down -v

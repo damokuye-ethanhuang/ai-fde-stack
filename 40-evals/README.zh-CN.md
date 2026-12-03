@@ -16,6 +16,17 @@ python 40-evals/run_evals.py 40-evals/cases/web-search.json \
 输出：逐条 PASS/FAIL 与原因，然后是通过率、p50/p95 延迟、总 token。
 有任何一条失败，退出码非 0 —— 可以直接进 CI。
 
+## 没有模型时的自检
+
+运行器自带冒烟测试，所以没有网关时 CI 也能证明"打分逻辑是好的"：
+
+```bash
+python 40-evals/tests/mock_openai_server.py &
+python 40-evals/run_evals.py 40-evals/cases/web-search.json --endpoint http://127.0.0.1:8100
+```
+
+它返回固定答案；5/5 通过说明运行器健康，与模型无关。
+
 ## 该测什么
 
 | 指标 | 为什么重要 | 坑 |

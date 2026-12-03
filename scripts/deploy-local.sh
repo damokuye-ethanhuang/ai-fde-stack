@@ -45,4 +45,5 @@ case "$code" in
 esac
 
 echo
-echo "ready: http://127.0.0.1:8000/docs   (admin UI: /admin?token=... via X-Admin-Token header)"
+echo "ready: http://127.0.0.1:8000/docs"
+echo "admin: http://127.0.0.1:8000/admin  (set ADMIN_TOKEN in .env; the UI asks for it once)"

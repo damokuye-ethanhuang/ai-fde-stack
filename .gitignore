@@ -7,3 +7,9 @@ node_modules/
 package-lock.json
 package.json
 *.pptx
+
+# local artifacts
+40-evals/results/
+run/
+secrets/
+*.log

@@ -1,0 +1,67 @@
+# Deploy
+
+**English** · [简体中文](README.zh-CN.md)
+
+Three deployment shapes, one image. Pick by what the customer has, not by what you prefer.
+
+| Shape | Use when | Command |
+|---|---|---|
+| Docker Compose | demo, dev, single node | `docker compose up -d --build` |
+| Helm + K3s | customer wants HA, 2+ nodes | `helm template … \| kubectl apply -f -` |
+| Offline bundle | no egress, no registry | `bash scripts/build-offline-package.sh` |
+
+## Before any customer sees it
+
+- [ ] image tagged with a version, `pullPolicy: IfNotPresent`
+- [ ] `ADMIN_TOKEN` set (admin API is closed by default — 503, not "open")
+- [ ] secrets come from a Secret, not from `values.yaml` in git
+- [ ] `CORS_ORIGINS` narrowed to the customer's origin
+- [ ] NetworkPolicy allows DNS + Postgres + outbound 443 only
+- [ ] `kubectl get pods` → 2/2 on **different nodes**
+
+## Helm
+
+```bash
+helm template ai-fde-stack 30-deploy/helm/ai-fde-stack \
+  --namespace ai-fde-stack \
+  --set secrets.litellmApiKey=… --set secrets.adminToken=… \
+  | kubectl apply -f -
+```
+
+The chart renders a single manifest: namespace (Pod Security `restricted`), Secret, ConfigMap,
+Postgres StatefulSet + PVC + Service, the app Deployment (init container seeds a writable config
+volume because the admin API rewrites `agents.yaml`), Service, optional Ingress, and a NetworkPolicy.
+
+Notes that cost people a day:
+
+- **PSP is gone.** Kubernetes ≥ 1.25 has no `PodSecurityPolicy`; this chart relies on Pod Security
+  Admission labels instead. If a customer's cluster is older, their problem is different from ours.
+- **The config volume must be writable.** A ConfigMap mount is read-only even with
+  `readOnly: false` — which is why an `emptyDir` is seeded by an init container.
+- **NetworkPolicy `except` blocks break pod-to-pod traffic.** If you copy a policy that excludes
+  RFC1918, the app can no longer reach Postgres or the gateway. This chart's policy allows DNS,
+  Postgres, and 443 explicitly.
+
+## K3s offline
+
+```bash
+# on a networked machine
+bash 30-deploy/k3s/download.sh v1.31.2+k3s1     # generates a join token + installers
+
+# on site, every node
+for f in images/*.tar; do sudo k3s ctr images import "$f"; done
+bash install-k3s-master.sh                       # master
+bash install-k3s-worker.sh <MASTER_IP>           # worker
+```
+
+The join token is generated per download and written to `run/k3s-token` — never hard-coded, never
+committed.
+
+## Security baseline
+
+[security/baseline.md](security/baseline.md) · [中文](security/baseline.zh-CN.md)
+
+## Observability
+
+[gateway-metrics/](gateway-metrics/README.md) — the metric set, the SQL, and the four ways these
+dashboards lie.

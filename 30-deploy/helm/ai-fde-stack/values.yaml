@@ -1,0 +1,74 @@
+# AI FDE Stack — Helm values (reference, 2-node K3s)
+#
+# This chart is a reference deployment, not a managed platform:
+# replace every `CHANGE_ME` before exposing it to anyone.
+
+replicaCount: 2
+
+image:
+  repository: ai-fde-stack
+  tag: "2.1.0"          # never `latest` in a customer environment
+  pullPolicy: IfNotPresent
+
+# Secrets are rendered into a Secret object when `secrets.create` is true.
+# In a real deployment use `existingSecret` (sealed-secret / external-secrets / Vault).
+secrets:
+  create: true
+  existingSecret: ""
+  litellmApiKey: "CHANGE_ME"
+  databaseUrl: "postgresql://feishu:CHANGE_ME@ai-fde-stack-postgres:5432/agent"
+  adminToken: "CHANGE_ME"      # required to use /admin; leave empty to keep /admin closed
+  tavilyApiKey: ""
+
+postgresql:
+  enabled: true
+  image: postgres:16-alpine
+  database: agent
+  username: feishu
+  password: "CHANGE_ME"
+  storageSize: 10Gi
+  storageClass: "local-path"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
+agent:
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  env:
+    LOG_LEVEL: "INFO"
+    DEFAULT_LLM_MODEL: "deepseek-chat"
+    USE_REASONING: "true"
+    LITELLM_API_BASE: "http://litellm:4000"   # or an external gateway URL
+    CORS_ORIGINS: "*"
+
+# Security baseline (see 30-deploy/security/baseline.md)
+security:
+  runAsUser: 1000
+  runAsGroup: 1000
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+
+ingress:
+  enabled: true
+  className: traefik
+  host: agent.local
+
+networkPolicy:
+  # Egress is limited to DNS, the in-cluster Postgres and the model gateway.
+  # Widen deliberately: `except`-style private-CIDR blocks break pod-to-pod traffic.
+  enabled: true
+  allowInternetHttps: true

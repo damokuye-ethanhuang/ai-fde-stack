@@ -248,15 +248,14 @@ A: 支持。SSE 流式，reasoning_content 放思考过程，content 放最终�
 
 ---
 
-## 八、联系方式 & 备注
+## 八、交接与联系方式
 
-```
-姓名: ***REDACTED***
-手机: ***REDACTED***
-邮箱: ***REDACTED***
-GitHub: github.com/damokuye-ethanhuang/ai-fde-stack
+交付结束前，把这些写进交接文档，而不是留在个人手里：
 
-薪资目标: ***REDACTED***
-对标职级: ***REDACTED***
-年龄: ***REDACTED***
-```
+| 项 | 内容 |
+|---|---|
+| 现场负责人 | <姓名 / 工号> |
+| 值班通道 | <群 / 电话 / 工单系统> |
+| 升级路径 | <一线 → 二线 → 厂商> |
+| 已知风险 | <清单，指向 50-postmortems> |
+| 环境凭据 | 托管在 <密钥管理系统>，不写进任何文档 |

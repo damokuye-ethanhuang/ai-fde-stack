@@ -33,6 +33,7 @@ an argument waiting to happen.
 | 8 | Saturation | inflight requests, queue depth, KV-cache usage | vLLM `/metrics`, app gauge | watching CPU instead |
 | 9 | Retry / fallback rate | retried calls / total calls | gateway metadata | counting a retried 200 as one success |
 | 10 | Stream completion | streams that reached `[DONE]` / streams started | gateway + client | invisible in error rate |
+| 11 | User requests vs LLM calls | rows ÷ calls per turn (an agent turn is 2 calls) | SpendLogs + app knowledge | reporting calls as requests |
 
 > On the deployment I measured, **~90% of E2E was queue wait before the first token**, not generation.
 > An E2E-only dashboard would have sent the whole team optimising the wrong layer. Always split TTFT
@@ -78,7 +79,119 @@ Use it to answer "is this slow because of us or because the queue is full?"
 **Application metrics** (this repo, `20-runtime`) — TTFT/TPOT histograms and inflight gauge, labelled
 by requested model. Useful for the client-visible experience; not a substitute for gateway truth.
 
-## Four ways these dashboards lie
+
+## What a real dashboard panels
+
+The panel set below is the one running against LiteLLM SpendLogs in production — a single Postgres
+datasource, no Prometheus. It is worth copying because it answers business questions, not just
+infrastructure ones.
+
+### 1. Attribution: `model_group` is not a client
+
+One `model_group` can serve several clients, and one user request can be two billed calls (planning +
+answer). Three rules that took iterations to get right:
+
+- **Business label**, not raw model: map several physical model ids into one product line with a
+  `CASE`, plus an explicit override for a dedicated `api_key`.
+- **Requests ≠ rows.** For an agent that makes two LLM calls per turn, the request panel divides by
+  two — `FLOOR(COUNT(*) / 2.0)`. Reporting rows as "requests" inflates traffic 2×.
+- **Client** comes from `request_tags->>0` with `User-Agent:` stripped: that is how you attribute
+  traffic when one key serves many callers.
+
+### 2. An error rate operators can act on
+
+A raw `status='failure'` ratio pages people for the customer's own malformed requests. The production
+version excludes client-side parameter errors — `BadRequestError`, `UnsupportedParamsError`,
+`AuthenticationError`, codes 400/401/403, and a regex over known messages ("invalid model name",
+"not a multimodal model", "at most N image", …) — and reports success rate over the remainder.
+Client errors still appear in the failure *list*, they just do not move the headline number.
+
+### 3. Latency panels that survive a model change
+
+- **TTFT per input token** (`ms/input token`): normalises away prompt size, so a week-over-week
+  comparison means something.
+- **TPOT per output token** (`ms/output token`): the decode speed; label the approximation in the
+  title, because `(last − first) / (n − 1)` hides the first-token wait.
+- **Non-streaming requests have no TTFT.** Panel them separately, normalised per 1k tokens, or the
+  two modes silently average into a number that describes neither.
+- **E2E only over `prompt_tokens >= 500`** — otherwise thousands of one-line pings drag the mean
+  down and hide the load that actually hurts.
+
+### 4. Load and cost
+
+| Panel | Expression | Why |
+|---|---|---|
+| Tokens in / out | `SUM(prompt_tokens)`, `SUM(completion_tokens)` by business label | the two halves have different prices |
+| Max output per request | `MAX(completion_tokens) WHERE status='success'` | failures report 0 tokens and would hide the true max |
+| Long-context load | `AVG(prompt_tokens) WHERE prompt_tokens >= 800 AND status='success'` | short requests say nothing about context pressure |
+| Cache hit rate | `SUM(cached_tokens) / SUM(prompt_tokens)` | the cheapest lever on the bill |
+| Business sheet | totals + avg/max input/output in K tokens | the table finance reads |
+
+### 5. Modality and capacity
+
+- **Images**: prefer `metadata->'spend_logs_metadata'->'image_stat_metadata'->>'image_count'`, fall
+  back to a JSONPath probe for `{"type":"image_url"}` in the request body, else 0.
+- **Peak hour**: requests and tokens grouped by `EXTRACT(hour FROM ...)` in the operator's timezone.
+  It is the only panel that tells you when to scale, and the only one that needs local time.
+
+### 6. Triage, not just dashboards
+
+The last 200 failures with `error_class`, `error_code` and `error_message` — plus the last 500 image
+requests with client, model and image count. A dashboard without a "show me the bad rows" panel sends
+people back to `grep`.
+
+## Queries worth stealing
+
+```sql
+-- success rate excluding client parameter errors (headline number)
+SELECT 100.0 * COUNT(*) FILTER (WHERE status = 'success')
+       / NULLIF(COUNT(*) FILTER (
+           WHERE status = 'success'
+              OR NOT (metadata->'error_information'->>'error_class'
+                      IN ('BadRequestError','UnsupportedParamsError','AuthenticationError')
+                      OR metadata->'error_information'->>'error_code' IN ('400','401','403'))
+         ), 0) AS success_rate
+FROM "LiteLLM_SpendLogs"
+WHERE "startTime" > now() - interval '24 hours';
+```
+
+```sql
+-- user requests for an agent that makes 2 LLM calls per turn
+SELECT FLOOR(COUNT(*) / 2.0) AS user_requests
+FROM "LiteLLM_SpendLogs"
+WHERE "startTime" > now() - interval '24 hours'
+  AND model_group = 'model';          -- the agent's model group
+```
+
+```sql
+-- cache hit rate: the cheapest cost lever
+SELECT 100.0 * SUM((metadata->'usage_object'->'prompt_tokens_details'->>'cached_tokens')::numeric)
+       / NULLIF(SUM(prompt_tokens), 0) AS cache_hit_pct
+FROM "LiteLLM_SpendLogs"
+WHERE "startTime" > now() - interval '24 hours'
+  AND (metadata->'usage_object'->'prompt_tokens_details'->>'cached_tokens') IS NOT NULL;
+```
+
+```sql
+-- images per day, with a request-body fallback for rows without metadata
+SELECT COALESCE(SUM(COALESCE(
+         (metadata->'spend_logs_metadata'->'image_stat_metadata'->>'image_count')::int,
+         CASE WHEN proxy_server_request->'messages' @? '$[*].content[*] ? (@.type == "image_url")'
+              THEN 1 ELSE 0 END,
+         0)), 0) AS images
+FROM "LiteLLM_SpendLogs"
+WHERE "startTime" > now() - interval '24 hours';
+```
+
+## Two rules for time
+
+1. **Bucket in the operator's timezone, not UTC.** A dashboard whose "today" ends at 03:00 local is
+   always being read wrong. Align the bucket expression and the day boundary to the site's zone.
+2. **Say which timestamp you group by.** `startTime` groups by when the request started (right for
+   traffic), not when it finished (right for latency-weighted cost).
+
+## Five ways these dashboards lie
+
 
 1. **Averages.** LLM latency is bimodal (cached vs uncached, queued vs not). Only percentiles.
 2. **Retries counted as success.** One user request can be two billed calls. Join retries by
@@ -87,6 +200,8 @@ by requested model. Useful for the client-visible experience; not a substitute f
    load-balancer that aggregates chunks will all inflate TTFT while the model was fine.
 4. **Missing usage on streams.** If the gateway does not forward `stream_options.include_usage`,
    completion tokens default to 0 and your cost chart silently under-reports.
+5. **Counting calls as requests.** An agent turn is two LLM calls; a dashboard that reports rows as
+   requests doubles the traffic and halves the apparent cost per request — both wrong, both plausible.
 
 ## Alerting starting points
 

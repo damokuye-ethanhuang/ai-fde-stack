@@ -17,6 +17,7 @@
 | 06 | 无状态运行时（为什么，以及代价） | 00-architecture | [ADR-001](00-architecture/adr/001-stateless-runtime.zh-CN.md) | [ADR-001](00-architecture/adr/001-stateless-runtime.md) | ✅ |
 | 07 | 成本上限：每轮只搜一次 | 00-architecture | [ADR-002](00-architecture/adr/002-single-search-cost-cap.zh-CN.md) | [ADR-002](00-architecture/adr/002-single-search-cost-cap.md) | ✅ |
 | 08 | 不用 LangGraph 的运行时 | 00-architecture | [ADR-003](00-architecture/adr/003-runtime-without-langgraph.zh-CN.md) | [ADR-003](00-architecture/adr/003-runtime-without-langgraph.md) | ✅ |
+| 09 | LiteLLM 打点：指标进 metadata | 30-deploy | [打点](30-deploy/litellm-instrumentation/README.zh-CN.md) | [instrumentation](30-deploy/litellm-instrumentation/README.md) | ✅ |
 
 ## 待写清单
 
@@ -25,7 +26,7 @@
 
 | 专题 | 预计落点 | 备注 |
 |---|---|---|
-| 端到端 TTFT/TPOT 测量 | 30-deploy/gateway-metrics | 网关 → 客户端，含代理缓冲问题 |
+| 端到端 TTFT/TPOT 测量 | 30-deploy/gateway-metrics | 网关 → 客户端，含代理缓冲问题（打点侧已由 09 覆盖） |
 | Prompt / 上下文预算核算 | 20-runtime | 到底什么进了 prompt，以及 token 数为啥对不上 |
 | 网关上的多租户 Key 隔离 | 30-deploy | 虚拟 Key、团队预算、泄露路径 |
 | 无标准答案的 RAG 评测 | 40-evals | LLM-as-judge 的陷阱、样本量 |

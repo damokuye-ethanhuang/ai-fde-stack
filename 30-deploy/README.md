@@ -63,5 +63,8 @@ committed.
 
 ## Observability
 
-[gateway-metrics/](gateway-metrics/README.md) — the metric set, the SQL, and the four ways these
-dashboards lie.
+[gateway-metrics/](gateway-metrics/README.md) — the metric set, the SQL, the ways these dashboards
+lie, and what breaks when prompts are not stored.
+
+[litellm-instrumentation/](litellm-instrumentation/README.md) — how to get streaming, thinking effort
+and phase into `spend_logs_metadata` so those panels keep working with prompt logging off.

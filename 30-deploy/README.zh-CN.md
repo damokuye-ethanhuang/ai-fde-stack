@@ -61,4 +61,8 @@ bash install-k3s-worker.sh <MASTER_IP>           # worker
 
 ## 可观测性
 
-[gateway-metrics/](gateway-metrics/README.zh-CN.md) —— 指标体系、SQL，以及这类看板骗人的四种方式。
+[gateway-metrics/](gateway-metrics/README.zh-CN.md) —— 指标体系、SQL、这类看板骗人的方式，
+以及提示词不落盘时会坏掉哪些面板。
+
+[litellm-instrumentation/](litellm-instrumentation/README.zh-CN.md) —— 把流式、思考强度、阶段打点进
+`spend_logs_metadata`，让这些面板在关闭提示词落盘后依然可用。

@@ -223,7 +223,7 @@ npx skills add https://open.feishu.cn
 # 用于你开发 Demo、写集成脚本时用
 ```
 
-28 个 Skill 详见 `docs/feishu-skills-integration.md`
+28 个 Skill 详见 [`integrations/feishu-skills.zh-CN.md`](integrations/feishu-skills.zh-CN.md)
 
 ---
 

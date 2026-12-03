@@ -10,7 +10,7 @@ conditions and a checklist — not a concept explainer.
 | Playbook | Use it when | 中文 |
 |---|---|---|
 | [Field delivery](field-delivery.md) | installing in a customer network, on site | [现场交付](field-delivery.zh-CN.md) |
-| [Feishu integration](integrations/feishu-skills.md) | the customer's chat surface is Feishu/Lark | 同左（中文原稿） |
+| [Feishu integration](integrations/feishu-skills.md) | the customer's chat surface is Feishu/Lark | [中文](integrations/feishu-skills.zh-CN.md) |
 
 Planned (see [TOPICS.md](../TOPICS.md) backlog):
 

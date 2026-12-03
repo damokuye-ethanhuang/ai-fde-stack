@@ -15,8 +15,8 @@ jobs:
     name: static checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: compile the runtime
@@ -38,8 +38,8 @@ jobs:
     name: eval runner (against a mock model)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: start the mock OpenAI endpoint
@@ -59,7 +59,7 @@ jobs:
     name: compose smoke (build + health + admin closed)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: build and start
         run: docker compose up -d --build
       - name: wait for the app

@@ -10,7 +10,7 @@ Playbook 是凌晨两点在客户现场翻开的东西。每篇都是"阶段 + �
 | 手册 | 什么时候用 | English |
 |---|---|---|
 | [现场交付](field-delivery.zh-CN.md) | 在客户网络里安装、驻场 | [field delivery](field-delivery.md) |
-| [飞书集成](integrations/feishu-skills.md) | 客户的对话入口是飞书 | 同左（中文原稿） |
+| [飞书集成](integrations/feishu-skills.zh-CN.md) | 客户的对话入口是飞书 | [English](integrations/feishu-skills.md) |
 
 计划中（见 [TOPICS.zh-CN.md](../TOPICS.zh-CN.md) 待写清单）：
 

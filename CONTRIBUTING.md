@@ -26,10 +26,11 @@ contradict the source: **the English file is the contract, the Chinese file is t
 
 ## Adding a topic
 
-1. Add a row to [TOPICS.md](TOPICS.md) (and `TOPICS.zh-CN.md`), status `📝`.
-2. Put it under the layer it belongs to: `00-architecture` (decisions), `10-playbooks` (field ops),
-   `20-runtime` (code), `30-deploy` (deploy/observe), `40-evals` (measurement), `50-postmortems`.
-3. Write the pair. Flip the status to `✅`.
+1. Add a row to [TOPICS.md](TOPICS.md) under the layer it belongs to (L1 models … L8 cost), status
+   `📝`, in both languages.
+2. Write the pair. A topic does not need code — the notes are the product; the runtime is proof they
+   survive contact with a deployment.
+3. Flip the status to `✅` in both index files.
 
 ## Writing rules
 

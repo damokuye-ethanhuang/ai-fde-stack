@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-label="Request timeline split into queue, prefill, decode and network, with engine, gateway and client TTFT brackets">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .lbl { font-size: 13px; fill: #111827; }
+    .small { font-size: 11px; fill: #4B5563; }
+    .tick { font-size: 11px; fill: #6B7280; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #374151; }
+  </style>
+
+  <!-- brackets: three vantage points -->
+  <g stroke="#9CA3AF" stroke-width="1.5" fill="none">
+    <path d="M60 74 v-12 h270 v12" />
+    <path d="M55 118 v-12 h285 v12" />
+    <path d="M55 162 v-12 h830 v12" />
+  </g>
+  <text class="lbl" x="70" y="52">engine TTFT (queue + prefill)</text>
+  <text class="lbl" x="70" y="96">gateway TTFT = completionStartTime − startTime</text>
+  <text class="lbl" x="70" y="140">client TTFT (what the user waits for)</text>
+
+  <!-- timeline segments -->
+  <g>
+    <rect x="60"  y="196" width="200" height="34" fill="#E5E7EB" />
+    <rect x="260" y="196" width="70"  height="34" fill="#BFD6FA" />
+    <rect x="330" y="196" width="430" height="34" fill="#CDEBD9" />
+    <rect x="760" y="196" width="120" height="34" fill="#FBE0C8" />
+  </g>
+  <g stroke="#FFFFFF" stroke-width="2">
+    <line x1="260" y1="192" x2="260" y2="234" />
+    <line x1="330" y1="192" x2="330" y2="234" />
+    <line x1="760" y1="192" x2="760" y2="234" />
+  </g>
+
+  <!-- stage labels -->
+  <text class="lbl" x="160" y="217" text-anchor="middle">queue</text>
+  <text class="lbl" x="295" y="217" text-anchor="middle">prefill</text>
+  <text class="lbl" x="545" y="217" text-anchor="middle">decode</text>
+  <text class="lbl" x="820" y="217" text-anchor="middle">network / render</text>
+
+  <!-- ticks -->
+  <g class="tick" text-anchor="middle">
+    <text x="60"  y="252">t0</text>
+    <text x="330" y="252">first token</text>
+    <text x="760" y="252">last token</text>
+    <text x="880" y="252">client done</text>
+  </g>
+  <g stroke="#D1D5DB" stroke-width="1">
+    <line x1="60"  y1="238" x2="60"  y2="244" />
+    <line x1="330" y1="238" x2="330" y2="244" />
+    <line x1="760" y1="238" x2="760" y2="244" />
+    <line x1="880" y1="238" x2="880" y2="244" />
+  </g>
+
+  <!-- annotations -->
+  <text class="small" x="60" y="286">TTFT-Visible on a reasoning model starts later: the first delta is reasoning, not content.</text>
+  <text class="small" x="60" y="304">Decomposition: wait = first token − t0 (~90% in one production gateway); generation = last token − first token.</text>
+  <text class="mono" x="60" y="322">E2E = endTime − startTime ≡ request_duration_ms</text>
+</svg>

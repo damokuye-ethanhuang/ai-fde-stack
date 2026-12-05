@@ -40,6 +40,9 @@ an argument waiting to happen.
 > An E2E-only dashboard would have sent the whole team optimising the wrong layer. Always split TTFT
 > from TPOT before you optimise anything.
 
+> This page measures at the gateway. For the client side, the split between queue and decode, and a
+> probe that separates the three TTFTs: **[end-to-end TTFT/TPOT](../latency/README.md)**.
+
 ## Where the numbers come from
 
 **LiteLLM SpendLogs (Postgres)** — the cheapest source, already written by the gateway. Columns are

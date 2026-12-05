@@ -36,9 +36,9 @@ an argument waiting to happen.
 | 11 | User requests vs LLM calls | rows ÷ calls per turn (an agent turn is 2 calls) | SpendLogs + app knowledge | reporting calls as requests |
 | 12 | Thinking effort / on-off | `metadata->'spend_logs_metadata'` (no column exists) | gateway instrumentation | expecting it in `proxy_server_request` when prompts are off |
 
-> On the deployment I measured, **~90% of E2E was queue wait before the first token**, not generation.
-> An E2E-only dashboard would have sent the whole team optimising the wrong layer. Always split TTFT
-> from TPOT before you optimise anything.
+> In most deployments the wait before the first token dominates E2E, not generation. An E2E-only
+> dashboard sends the whole team to optimise the wrong layer; split TTFT from TPOT before you
+> optimise anything.
 
 > This page measures at the gateway. For the client side, the split between queue and decode, and a
 > probe that separates the three TTFTs: **[end-to-end TTFT/TPOT](../latency/README.md)**.
@@ -237,15 +237,15 @@ per physical `model_group` first, and write it in the panel description.
 
 ## Alerting starting points
 
-Thresholds are per-deployment; these are the shapes to alert on, not gospel.
+These are the signals worth alerting on. The numbers belong to your SLO, not to this page.
 
-| Alert | Condition (starting point) | Why |
+| Alert | Signal | Why |
 |---|---|---|
-| Gateway 5xx | > 1% over 5m | upstream/model is broken |
-| 429 rate | > 5% over 5m | quota or capacity, not a bug |
-| TTFT p95 | > 2× 7-day baseline | queue pressure or provider degradation |
-| Stream completion | < 99% over 15m | silent truncation, worse than an error |
-| Daily spend | > 120% of budget | the only alert the business hears |
+| Gateway 5xx | error rate on completions | upstream or model is broken |
+| 429s | share of rate-limited requests | quota or capacity, not a bug |
+| TTFT p95 | against your own latency SLO | queue pressure or provider degradation |
+| Stream completion | share of streams that never reach `[DONE]` | silent truncation, worse than an error |
+| Daily spend | against the budget finance agreed | the only alert the business hears |
 
 ## Checklist before trusting a dashboard
 

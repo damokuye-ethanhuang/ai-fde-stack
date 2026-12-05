@@ -36,7 +36,7 @@ What to measure, how each number is defined, and which ones deserve a 3 a.m. pag
 | # | Topic | Document | Status |
 |---|---|---|---|
 | L3-01 | AI gateway monitoring metrics: the metric set, the SQL, the lies | [EN](30-deploy/gateway-metrics/README.md) · [中文](30-deploy/gateway-metrics/README.zh-CN.md) | ✅ |
-| L3-02 | End-to-end TTFT/TPOT: three vantage points, and the probe that tells them apart | [EN](30-deploy/latency/README.md) · [中文](30-deploy/latency/README.zh-CN.md) | ✅ |
+| L3-02 | The first token is three different numbers (end-to-end TTFT/TPOT) | [EN](30-deploy/latency/README.md) · [中文](30-deploy/latency/README.zh-CN.md) | ✅ |
 | L3-03 | Alert catalogue: which metric earns a page | — | 📝 |
 
 ## L4 Agents & orchestration

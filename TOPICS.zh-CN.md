@@ -35,7 +35,7 @@
 | # | 主题 | 文档 | 状态 |
 |---|---|---|---|
 | L3-01 | AI 网关监控指标：指标体系、SQL 与骗人的地方 | [中文](30-deploy/gateway-metrics/README.zh-CN.md) · [EN](30-deploy/gateway-metrics/README.md) | ✅ |
-| L3-02 | 端到端 TTFT/TPOT：三个观测点，以及把它们分开的探测脚本 | [中文](30-deploy/latency/README.zh-CN.md) · [EN](30-deploy/latency/README.md) | ✅ |
+| L3-02 | 首 token 是三个不同的数字（端到端 TTFT/TPOT） | [中文](30-deploy/latency/README.zh-CN.md) · [EN](30-deploy/latency/README.md) | ✅ |
 | L3-03 | 告警清单：哪些指标配得上一次电话 | — | 📝 |
 
 ## L4 Agent 与编排

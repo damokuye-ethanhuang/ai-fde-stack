@@ -25,10 +25,10 @@ X.md          English（默认，GitHub 渲染的那份）
 
 ## 新增一个专题
 
-1. 在 [TOPICS.zh-CN.md](TOPICS.zh-CN.md)（及 `TOPICS.md`）加一行，状态 `📝`。
-2. 放到它该在的层：`00-architecture`（决策）、`10-playbooks`（现场）、
-   `20-runtime`（代码）、`30-deploy`（部署与观测）、`40-evals`（度量）、`50-postmortems`。
-3. 写配对文档，再把状态改成 `✅`。
+1. 在 [TOPICS.zh-CN.md](TOPICS.zh-CN.md) 里按所属层（L1 模型 … L8 成本）加一行，状态 `📝`，
+   中英两个索引都加。
+2. 写配对文档。**专题不必有代码** —— 笔记才是产品，运行时代码只是"笔记在真实部署里活下来"的证据。
+3. 两个索引文件里的状态一起改成 `✅`。
 
 ## 写作规则
 

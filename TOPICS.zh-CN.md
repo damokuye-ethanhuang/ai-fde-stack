@@ -27,6 +27,8 @@
 | L2-01 | LiteLLM 打点：把指标送进 metadata | [中文](30-deploy/litellm-instrumentation/README.zh-CN.md) · [EN](30-deploy/litellm-instrumentation/README.md) | ✅ |
 | L2-02 | 多租户 Key、配额与它们的泄漏路径 | — | 📝 |
 | L2-03 | 在网关后面热切换模型（canary，而不是一刀切） | — | 📝 |
+| L2-04 | 把 LiteLLM 部署成内网高可用网关（私有 CCE、RDS、Redis、ELB） | [中文](30-deploy/litellm-ha/README.zh-CN.md) · [EN](30-deploy/litellm-ha/README.md) | ✅ |
+| L2-05 | 网关入口：Ingress 与 Envoy Gateway，以及响应头白名单 | [中文](30-deploy/envoy-gateway/README.zh-CN.md) · [EN](30-deploy/envoy-gateway/README.md) | ✅ |
 
 ## L3 可观测与指标
 

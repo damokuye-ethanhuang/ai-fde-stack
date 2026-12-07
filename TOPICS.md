@@ -28,6 +28,8 @@ any of it auditable.
 | L2-01 | LiteLLM instrumentation: getting metrics into metadata | [EN](30-deploy/litellm-instrumentation/README.md) · [中文](30-deploy/litellm-instrumentation/README.zh-CN.md) | ✅ |
 | L2-02 | Multi-tenant keys, quotas and the paths they leak | — | 📝 |
 | L2-03 | Hot-swapping a model behind the gateway (canary, not big bang) | — | 📝 |
+| L2-04 | LiteLLM as an internal HA gateway (private CCE, RDS, Redis, ELB) | [EN](30-deploy/litellm-ha/README.md) · [中文](30-deploy/litellm-ha/README.zh-CN.md) | ✅ |
+| L2-05 | Gateway entry points: Ingress vs Envoy Gateway, and the header allow-list | [EN](30-deploy/envoy-gateway/README.md) · [中文](30-deploy/envoy-gateway/README.zh-CN.md) | ✅ |
 
 ## L3 Observability & metrics
 

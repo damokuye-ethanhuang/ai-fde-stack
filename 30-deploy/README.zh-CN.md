@@ -66,3 +66,10 @@ bash install-k3s-worker.sh <MASTER_IP>           # worker
 
 [litellm-instrumentation/](litellm-instrumentation/README.zh-CN.md) —— 把流式、思考强度、阶段打点进
 `spend_logs_metadata`，让这些面板在关闭提示词落盘后依然可用。
+
+## 网关方案
+
+- [把 LiteLLM 部署成内网高可用网关](litellm-ha/README.zh-CN.md) —— 华为云上的私有网络设计：
+  每块组件为什么在、哪些配置真正承载语义、以及我接受的限制。
+- [入口归谁：Ingress 还是 Envoy Gateway](envoy-gateway/README.zh-CN.md) —— 三条入口路径的对比，
+  以及让 Envoy 这条路值回成本的响应头白名单。

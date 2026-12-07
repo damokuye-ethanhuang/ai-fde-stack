@@ -68,3 +68,10 @@ lie, and what breaks when prompts are not stored.
 
 [litellm-instrumentation/](litellm-instrumentation/README.md) — how to get streaming, thinking effort
 and phase into `spend_logs_metadata` so those panels keep working with prompt logging off.
+
+## Gateway plans
+
+- [LiteLLM as an internal HA gateway](litellm-ha/README.md) — the private-network design on Huawei
+  Cloud: what each piece is for, the configuration that carries meaning, and the limits I accept.
+- [Who owns the load balancer](envoy-gateway/README.md) — Ingress vs Envoy Gateway vs a standalone
+  ELB, and the response-header allow-list that makes the Envoy path worth its cost.

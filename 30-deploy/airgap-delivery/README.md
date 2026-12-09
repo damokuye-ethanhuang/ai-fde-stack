@@ -51,13 +51,37 @@ site.
 | K8s version and node CPU architecture | The chart needs ≥ 1.28; arm64 nodes need arm64 images | 1.29, amd64 |
 | Registry address and project | Decides the image references in values | `harbor.example.internal/litellm` |
 | Push and pull accounts | Push to load images on site; pull becomes the imagePullSecret. Prefer **robot accounts** | `robot$litellm-push` / `robot$litellm-pull` |
-| Registry certificate | With a self-signed certificate, both the laptop and the nodes must trust it | `harbor-ca.crt` |
+| Registry certificate | With a self-signed certificate, both the laptop and the nodes must trust it; see below for how to get it | `harbor-ca.crt` |
 | Namespace and permissions | Can you create the namespace, Secrets and Jobs? | `litellm`, namespace admin |
 | PostgreSQL and Redis endpoints | LiteLLM keeps keys, spend and rate limits there | host, port, database; passwords entered on site |
 | Model endpoint | The internal model service LiteLLM forwards to | `http://model.example.internal/v1` |
 | Entry point | Ingress class, load balancer, hostname and certificate | `nginx`, `llm-gw.example.internal` |
 | How the laptop connects | Cable or VPN; can it reach the API server and the registry? | VPN, 6443 and 443 open |
 | Media and approval rules | USB allowed? file-size cap? antivirus scan? change window? | USB allowed, ≤ 4 GB per file |
+
+### Getting the registry certificate
+
+If the customer's Harbor uses a certificate from a public CA, there is nothing to do. If it is
+self-signed or issued by the customer's internal CA, get the **root certificate** (the CA, not
+Harbor's own server certificate) and put it in `certs/`:
+
+- **Ask the customer's registry administrator.** This is the preferred route: the source is trusted,
+  and it settles who configures trust on the nodes.
+- **Download it from Harbor**: an administrator finds a "Registry Root Certificate" download link under
+  Administration → Configuration → System Settings, or calls `GET /api/v2.0/systeminfo/getcert`.
+- **Read the chain from the server, then verify it**:
+
+  ```bash
+  openssl s_client -connect harbor.example.internal:443 -showcerts </dev/null
+  ```
+
+  The last certificate in the output is usually the root. A certificate obtained this way **must be
+  checked against the administrator's fingerprint** (`openssl x509 -in harbor-ca.crt -noout
+  -fingerprint -sha256`) before use; otherwise you trust whatever the network handed you.
+
+It is used in two places: `skopeo` on the laptop references it with `--cert-dir certs/`, and every
+node's containerd must trust it. The latter is usually configured by the customer's operators; confirm
+it is done beforehand.
 
 ### The delivery directory
 
@@ -97,7 +121,9 @@ Rules:
 - **The image list is the single source.** `images.txt` drives packaging, pushing and reconciliation;
   no script names an image on its own.
 - **Scripts run in numbered order and are safe to re-run.** If one fails, fix the cause and re-run from
-  that number.
+  that number. Numbers are two digits in steps of 10: the tens digit is the phase (0 check, 1 images,
+  2 secrets, 3 install, 4 verify, 9 operations), so a new step between two others takes a free number
+  such as `15-` and nothing after it is renamed.
 - **A new customer changes only `values-site.yaml` and `certs/`.** Everything else is identical across
   customers, which is what makes the directory reusable.
 
@@ -364,7 +390,7 @@ Listed by symptom, because that is what you search for on site.
 | Term | Meaning |
 |---|---|
 | **Air-gap / isolated network** | A network physically or logically cut off from the internet. |
-| **Data diode (光闸)** | A one-way isolation device that physically lets data flow in only one direction; common in government, power and defence networks. |
+| **One-way transfer device** | An isolation device that physically lets data flow in one direction only, e.g. from the office network into production and never back. Also called a data diode (光闸 in Chinese); common in government, power and defence networks. |
 | **Bastion (jump host)** | The machine inside the customer network used to log in and operate the cluster, with every action audited. Some customers require deployments to run there. |
 | **Container image** | A read-only package of an app and its runtime, named `registry/name:tag`, e.g. `harbor.example.internal/litellm/litellm:1.106.3`. |
 | **Image registry** | The service that stores and serves images; nodes pull from it when Pods start. |

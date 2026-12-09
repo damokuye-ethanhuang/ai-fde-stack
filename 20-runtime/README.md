@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-~1,400 lines of FastAPI that speak the OpenAI chat-completions wire format, so any client — Feishu,
+~1,450 lines of FastAPI that speak the OpenAI chat-completions wire format, so any client — Feishu,
 Cherry Studio, an internal portal, `curl` — can use it without an SDK. Stateless by design
 ([ADR-001](../00-architecture/adr/001-stateless-runtime.md)), hand-rolled loop
 ([ADR-003](../00-architecture/adr/003-runtime-without-langgraph.md)).
@@ -22,12 +22,26 @@ Cherry Studio, an internal portal, `curl` — can use it without an SDK. Statele
 
 ```
 POST /v1/chat/completions {stream:true}
-   │  load session messages (Postgres, by session_id)
-   │  planning call   ── model decides: search or not
-   │  (optional) one Tavily search, top 3 results
-   │  answer call      ── streamed
-   └─ SSE: reasoning deltas → content deltas → usage → [DONE]
+   │  history: stored session (X-Session-Id) or the messages the client sent
+   │  planning call   ── tools offered; the model decides: search or not
+   │  (optional) one Tavily search, top 3 results — first tool call only
+   │  answer call      ── streamed, usage requested from the gateway
+   └─ SSE: reasoning deltas → content deltas → [DONE]
 ```
+
+Token usage (planning + answer) is returned in the non-streaming response's `usage` and written to
+the usage log in both modes.
+
+## Sessions
+
+| Client sends | History used | Stored |
+|---|---|---|
+| full `messages`, no header (Chatbox, Cherry Studio) | the client's transcript | yes, under a new id |
+| `X-Session-Id: <id>` + only the latest message | the stored session for `<id>` | yes, under `<id>` |
+
+Every response carries `X-Session-Id`, so a client can switch to the cheaper second mode after the
+first turn. Search results feed the answer call only; they are not written into the session, so
+later turns do not keep paying for them. A turn that fails upstream is not stored.
 
 The reasoning/content split is deliberate: clients can render a thinking block while the answer is
 still being generated, and the block is closed when the answer starts — not when it ends, so answer
@@ -58,13 +72,13 @@ Environment: `DATABASE_URL`, `LITELLM_API_BASE`, `LITELLM_API_KEY`, `TAVILY_API_
 
 | Path | Lines | Role |
 |---|---|---|
-| `main.py` | ~230 | app assembly, CORS, OpenAI-compatible routes, SSE |
-| `core/agent.py` | ~330 | the tool loop, streaming, reasoning split |
-| `core/tools.py` | ~130 | tool schemas + dispatch (`tavily_search`, Feishu tools) |
-| `core/db.py` | ~190 | sessions, usage log; degrades to memory without `DATABASE_URL` |
+| `main.py` | ~260 | app assembly, CORS, OpenAI-compatible routes, SSE, session header |
+| `core/agent.py` | ~310 | planning call, one search, streamed answer, reasoning split |
+| `core/tools.py` | ~130 | tool schemas + dispatch (`tavily_search`) |
+| `core/db.py` | ~200 | sessions, usage log; degrades to memory without `DATABASE_URL` |
 | `core/config.py` | ~115 | yaml load + hot reload |
-| `core/feishu.py` | ~190 | **adapter** — one integration, not the product |
-| `admin/api.py` | ~230 | config CRUD, token-gated |
+| `core/feishu.py` | ~190 | **adapter**, not wired into the tool registry yet |
+| `admin/api.py` | ~240 | config CRUD, token-gated |
 
 ## Known limits (on purpose)
 
@@ -72,4 +86,15 @@ Environment: `DATABASE_URL`, `LITELLM_API_BASE`, `LITELLM_API_KEY`, `TAVILY_API_
 - Streaming is not resumable across a pod restart ([ADR-001](../00-architecture/adr/001-stateless-runtime.md)).
 - No tracing integration; observability is metrics + gateway logs
   ([gateway metrics](../30-deploy/gateway-metrics/README.md)).
-- Single-turn search only ([ADR-002](../00-architecture/adr/002-single-search-cost-cap.md)).
+- One search per turn ([ADR-002](../00-architecture/adr/002-single-search-cost-cap.md)).
+- The Feishu adapter (`core/feishu.py`) exists but is not offered to the model yet.
+
+## Tests
+
+```bash
+pip install -r 20-runtime/agent-platform/requirements.txt
+python -m unittest discover -s 20-runtime/tests -v
+```
+
+A scripted upstream stands in for the gateway; the tests pin the planning call, the one-search cap,
+session handling, usage accounting and error handling. They run in CI.

@@ -4,8 +4,7 @@
 
 把自研、开源和第三方模型，用**一个 OpenAI 兼容接口**提供给研发、制造、供应链等业务团队。
 这一章只讲设计：边界怎么划、接口怎么定、每个选择的代价是什么。可部署的部分已经在
-[LiteLLM 高可用部署](../30-deploy/litellm-ha/README.zh-CN.md)、
-[Envoy Gateway](../30-deploy/envoy-gateway/README.zh-CN.md) 和
+[LiteLLM 高可用部署](../30-deploy/litellm-ha/README.zh-CN.md) 和
 [离线交付](../30-deploy/airgap-delivery/README.zh-CN.md) 里，这里不重复。
 
 > 状态：设计稿 v0.1。数字类结论（延迟、吞吐、单位成本）都标了"待压测"，不拿估算冒充测量。
@@ -22,12 +21,12 @@
 
 ![](diagrams/overview.zh.svg)
 
-四层，每层只做一件事：
+四层，每层只做一件事。请求路径上**只有一个网关**，不做两个网关串联（[ADR-004](adr/004-single-gateway.zh-CN.md)）：
 
 | 层 | 职责 | 组件 | 不做什么 |
 |---|---|---|---|
-| 接入层 | TLS、WAF、IP 白名单、全局粗粒度限流、响应头白名单 | Envoy Gateway | 不认识租户，不懂模型 |
-| 模型网关 | 鉴权、租户 / 应用配额、路由、重试与降级、用量核算 | LiteLLM Proxy + PostgreSQL + Redis | 不管 GPU，不做推理 |
+| 入口 | TCP 转发、TLS 卸载（可选） | L4 负载均衡（企业已有） | 不解析 HTTP，不做任何策略，不算一层网关 |
+| 模型网关（唯一网关） | 入口检查（IP / 路径白名单、请求大小）、响应头白名单、鉴权、租户 / 应用配额、路由、重试与降级、用量核算 | LiteLLM Proxy + PostgreSQL + Redis | 不管 GPU，不做推理 |
 | 推理层 | 把 token 算出来：引擎、批处理、KV Cache、扩缩容 | vLLM（主）/ SGLang（对比），K8s GPU 池；外部模型 API | 不认识租户，不记账 |
 | 控制面 | 模型注册与发布、租户开通、配额模板、用量出账 | 声明式配置（Git）+ 网关管理 API + GitOps | 不在请求路径上 |
 
@@ -40,7 +39,7 @@
 | 文档 | 回答什么 |
 |---|---|
 | [架构与接口](architecture.zh-CN.md) | 分层边界、北向 / 南向 / 管理接口规范、一次请求的完整链路、高可用拓扑、演进路线 |
-| [应用架构](app-architecture.zh-CN.md) | 结合 LiteLLM 与 Higress 的 MaaS 能力清单、组合方案、能力归属、自研策略（不 fork，经扩展点增量开发） |
+| [应用架构](app-architecture.zh-CN.md) | 结合 LiteLLM 与 Higress 的 MaaS 能力清单、单网关选型、能力归属、自研策略（不 fork，经扩展点增量开发） |
 | [模型接入与发布](model-lifecycle.zh-CN.md) | 模型注册表、五道门禁、灰度比例与回滚条件、私有模型和外部 API 统一接入 |
 | [推理服务与容量规划](inference.zh-CN.md) | 交互 / 长上下文 / 批处理三档配置、连续批处理与 KV Cache 的取舍、扩缩容信号、压测口径、容量与单位成本公式 |
 | [服务治理与稳定性](governance.zh-CN.md) | 租户模型、四层限流、SLA 路由、用量核算与分账、监控告警、降级与故障切换、SLO |
@@ -48,6 +47,7 @@
 | [ADR-001 用 LiteLLM 做模型网关](adr/001-litellm-as-gateway.zh-CN.md) | 为什么不自研网关，以及边界放在哪 |
 | [ADR-002 vLLM 为主引擎，SGLang 做对照](adr/002-vllm-primary-engine.zh-CN.md) | 引擎选型与切换条件 |
 | [ADR-003 按 SLA 分池，而不是一个大池](adr/003-sla-tiered-pools.zh-CN.md) | 共享 GPU 池的隔离方式 |
+| [ADR-004 请求路径上只有一个网关](adr/004-single-gateway.zh-CN.md) | 为什么不做两个网关串联，原接入层的能力落到哪里 |
 
 配置示例（设计产物，不接脚本）：[`examples/litellm-config.yaml`](examples/litellm-config.yaml)、
 [`examples/tenants.yaml`](examples/tenants.yaml)。

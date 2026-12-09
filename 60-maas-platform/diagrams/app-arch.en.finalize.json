@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-09T19:19:49.410Z",
+  "specification": {
+    "path": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.en.json",
+    "sha256": "a45bb516adb5f2234c6a776529d715d10dcb958babfc537548b60d23cbfc058c",
+    "bytes": 4245
+  },
+  "artifact": {
+    "path": "/tmp/render/s1/app-arch.en.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/opt/node22/bin/node",
+        "/tmp/archify-src/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.en.json",
+        "/tmp/render/s1/app-arch.en.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "8d03ed76-7dbb-4f8d-96ba-c8d3494a2931",
+        "stage": "render",
+        "type": "architecture",
+        "input": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.en.json",
+        "output": "/tmp/render/s1/app-arch.en.html",
+        "error": "Architecture layout validation failed:\n- Label \"Model gateway (LiteLLM, the only one)\" (~244px) is wider than component \"litellm\" (180px) — shorten the label or widen size.\n- Sublabel \"auth · budgets · routing · guardrails · MCP · metering\" needs ~195px at the 6px legible minimum, but component \"litellm\" provides 172px — shorten the sublabel or widen size.",
+        "diagnostics": [
+          {
+            "code": "architecture/component-label-overflow",
+            "severity": "error",
+            "message": "Label \"Model gateway (LiteLLM, the only one)\" (~244px) is wider than component \"litellm\" (180px) — shorten the label or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "litellm",
+              "path": "/components/5/label"
+            },
+            "evidence": {
+              "text": "Model gateway (LiteLLM, the only one)",
+              "estimatedWidthPx": 244,
+              "availableWidthPx": 180
+            },
+            "supportedFixes": [
+              "shorten component \"litellm\" label \"Model gateway (LiteLLM, the only one)\" while preserving its meaning",
+              "or widen component \"litellm\" to at least 237px"
+            ]
+          },
+          {
+            "code": "architecture/component-sublabel-overflow",
+            "severity": "error",
+            "message": "Sublabel \"auth · budgets · routing · guardrails · MCP · metering\" needs ~195px at the 6px legible minimum, but component \"litellm\" provides 172px — shorten the sublabel or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "litellm",
+              "path": "/components/5/sublabel"
+            },
+            "evidence": {
+              "text": "auth · budgets · routing · guardrails · MCP · metering",
+              "minimumFontPx": 6,
+              "requiredWidthPx": 195,
+              "availableWidthPx": 172
+            },
+            "supportedFixes": [
+              "shorten component \"litellm\" sublabel \"auth · budgets · routing · guardrails · MCP · metering\" while preserving its meaning",
+              "or widen component \"litellm\" so the sublabel keeps at least 195px of text width at the 6px legible minimum"
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"Model gateway (LiteLLM, the only one)\" (~244px) is wider than component \"litellm\" (180px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "litellm",
+        "path": "/components/5/label"
+      },
+      "evidence": {
+        "text": "Model gateway (LiteLLM, the only one)",
+        "estimatedWidthPx": 244,
+        "availableWidthPx": 180
+      },
+      "supportedFixes": [
+        "shorten component \"litellm\" label \"Model gateway (LiteLLM, the only one)\" while preserving its meaning",
+        "or widen component \"litellm\" to at least 237px"
+      ]
+    },
+    {
+      "code": "architecture/component-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"auth · budgets · routing · guardrails · MCP · metering\" needs ~195px at the 6px legible minimum, but component \"litellm\" provides 172px — shorten the sublabel or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "litellm",
+        "path": "/components/5/sublabel"
+      },
+      "evidence": {
+        "text": "auth · budgets · routing · guardrails · MCP · metering",
+        "minimumFontPx": 6,
+        "requiredWidthPx": 195,
+        "availableWidthPx": 172
+      },
+      "supportedFixes": [
+        "shorten component \"litellm\" sublabel \"auth · budgets · routing · guardrails · MCP · metering\" while preserving its meaning",
+        "or widen component \"litellm\" so the sublabel keeps at least 195px of text width at the 6px legible minimum"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/tmp/render/s1/app-arch.en.finalize.json",
+    "summaryReceipt": "/tmp/render/s1/app-arch.en.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-09T19:19:50.103Z",
+  "durationMs": 693,
+  "update": {
+    "status": "unavailable",
+    "installedVersion": null,
+    "availableVersion": null,
+    "releaseNotes": null,
+    "checkedAt": null,
+    "source": null,
+    "noticeRequired": false,
+    "noticeText": null,
+    "reason": "cache-valid"
+  }
+}

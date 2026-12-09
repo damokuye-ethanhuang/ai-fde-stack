@@ -31,7 +31,7 @@ backend" but a multi-hop sub-chain.
 - **In the design**:
   - The southbound contract requires a **metadata-only** access log at every hop: request id, model,
     streaming or not, input and output length, status, duration, upstream status.
-  - One request id is passed from the edge to the engine and used by every hop.
+  - One request id is passed from the gateway entry to the engine and used by every hop.
   - The gateway's own error log is turned on, and someone checks that it actually receives rows.
   - Observability is measured by "how fast can any failure be placed at its hop", not by dashboard count.
 
@@ -67,7 +67,7 @@ Practices learned in operation:
   (see [governance](governance.md#fallback-and-failover)).
 - After key rotation, the usual casualty is an internal tool still on the old key. Rotation includes
   "notify every caller".
-- Internet scanners are blocked at the edge with a path allow-list; they never reach the model gateway.
+- Internet scanners are blocked at the gateway entry with a path allow-list; they never reach model routing or metering.
 
 ## Lesson 4: an unrehearsed fallback does not exist
 
@@ -158,12 +158,12 @@ Practices learned in operation:
 | Area | What to do | Design reference |
 |---|---|---|
 | Observability | Metadata logs at every hop; one request id end to end; measured by time-to-locate | [Architecture](architecture.md#southbound-what-a-backend-must-provide) |
-| Error handling and SLOs | Three error tiers; availability measured at the edge, 5xx only; 499 as a health indicator; automated daily and weekly reports | [Governance](governance.md#slos-and-alerts) |
+| Error handling and SLOs | Three error tiers; availability measured at the gateway entry, 5xx only; 499 as a health indicator; automated daily and weekly reports | [Governance](governance.md#slos-and-alerts) |
 | Capacity and cost | Long requests managed separately; hop-by-hop cancellation; streaming by default; cache hit rate as a first-class metric; P, D and KV capacity read together | [Inference](inference.md) |
 | Reliability | Regular fallback drills; a version matrix for engine known issues; changes through checklists | [Model lifecycle](model-lifecycle.md), [go-live checklist](governance.md#go-live-checklist) |
 | Customer success | Timeout guidance, long-context practice, error-code self-check sheet | [Architecture](architecture.md#northbound-what-the-business-calls) |
 
-Reusable tooling shapes: three kinds of dashboard (gateway business, engine metrics, edge errors), a
+Reusable tooling shapes: three kinds of dashboard (gateway business, engine metrics, entry errors), a
 single-request end-to-end trace script, the controlled-experiment method (control group plus forced
 disconnect), and all of the above written up as skills so the next project can reuse them.
 

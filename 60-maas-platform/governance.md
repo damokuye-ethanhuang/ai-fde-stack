@@ -24,7 +24,7 @@ Each layer stops something different; drop one and a class of incident gets thro
 
 | Layer | Where | Dimension | Stops | Over the limit |
 |---|---|---|---|---|
-| 1 Global | Envoy | Source IP, path | Scans, DDoS, misconfigured clients in a loop | 429 |
+| 1 Global | LiteLLM entry + L4 load balancer connection cap | Source IP, path, global concurrency | Scans, DDoS, misconfigured clients in a loop | 429 |
 | 2 Tenant | LiteLLM Team | RPM, TPM, budget (per period) | One business unit crowding out the platform; monthly overspend | 429 (budget breach does not recover by itself) |
 | 3 App | LiteLLM Key | RPM, TPM, optional budget | One service crowding out others in the same tenant | 429 |
 | 4 Deployment | LiteLLM deployment `rpm` / `tpm` + engine `max_num_seqs` | Per backend | Overrunning a backend; vendor rate limits on external APIs | Routed elsewhere; 429 if all are full |

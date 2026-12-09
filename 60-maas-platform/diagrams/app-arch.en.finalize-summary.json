@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.en.json",
+    "sha256": "a45bb516adb5f2234c6a776529d715d10dcb958babfc537548b60d23cbfc058c",
+    "bytes": 4245
+  },
+  "artifact": {
+    "path": "/tmp/render/s1/app-arch.en.html"
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"Model gateway (LiteLLM, the only one)\" (~244px) is wider than component \"litellm\" (180px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "litellm",
+        "path": "/components/5/label"
+      },
+      "evidence": {
+        "text": "Model gateway (LiteLLM, the only one)",
+        "estimatedWidthPx": 244,
+        "availableWidthPx": 180
+      },
+      "supportedFixes": [
+        "shorten component \"litellm\" label \"Model gateway (LiteLLM, the only one)\" while preserving its meaning",
+        "or widen component \"litellm\" to at least 237px"
+      ]
+    },
+    {
+      "code": "architecture/component-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"auth · budgets · routing · guardrails · MCP · metering\" needs ~195px at the 6px legible minimum, but component \"litellm\" provides 172px — shorten the sublabel or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "litellm",
+        "path": "/components/5/sublabel"
+      },
+      "evidence": {
+        "text": "auth · budgets · routing · guardrails · MCP · metering",
+        "minimumFontPx": 6,
+        "requiredWidthPx": 195,
+        "availableWidthPx": 172
+      },
+      "supportedFixes": [
+        "shorten component \"litellm\" sublabel \"auth · budgets · routing · guardrails · MCP · metering\" while preserving its meaning",
+        "or widen component \"litellm\" so the sublabel keeps at least 195px of text width at the 6px legible minimum"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 2,
+    "shown": 2,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/tmp/render/s1/app-arch.en.finalize.json",
+    "summaryReceipt": "/tmp/render/s1/app-arch.en.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 693,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.en.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

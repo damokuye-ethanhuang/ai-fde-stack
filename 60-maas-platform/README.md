@@ -42,6 +42,7 @@ Boundaries, interface contracts and the request path: **[architecture and interf
 | Document | Answers |
 |---|---|
 | [Architecture and interfaces](architecture.md) | Layer boundaries, northbound / southbound / admin contracts, the full request path, HA topology, roadmap |
+| [Application architecture](app-architecture.md) | MaaS capability list across LiteLLM and Higress, combinations, one owner per capability, build strategy (don't fork, extend through extension points) |
 | [Model onboarding and release](model-lifecycle.md) | Model registry, five gates, canary steps and rollback triggers, self-hosted and external models behind one API |
 | [Inference and capacity planning](inference.md) | Interactive / long-context / batch profiles, continuous batching and KV-cache trade-offs, autoscaling signals, benchmark definitions, capacity and unit-cost formulas |
 | [Governance and reliability](governance.md) | Tenant model, four layers of limits, SLA routing, metering and chargeback, monitoring and alerts, fallback and failover, SLOs |
@@ -61,7 +62,7 @@ design document and to an output someone can accept or reject.
 
 | Responsibility / requirement | Design | Acceptable output |
 |---|---|---|
-| Platform architecture: boundaries between model management, inference, gateway and compute; interface specs; roadmap | [Architecture](architecture.md) | Four-layer boundary table, three interface contracts, roadmap |
+| Platform architecture: boundaries between model management, inference, gateway and compute; interface specs; roadmap | [Architecture](architecture.md), [application architecture](app-architecture.md) | Four-layer boundary table, three interface contracts, roadmap |
 | Model onboarding and release: register → validate → canary → rollback; self-hosted and external behind one API | [Model lifecycle](model-lifecycle.md) | Registry schema, five gates, rollback triggers |
 | Inference optimisation: deployment and scaling for interactive / long-context / batch; TTFT, output speed, throughput, unit cost | [Inference and capacity](inference.md) | Three profiles, benchmark definitions, cost formula |
 | Governance and reliability: per-tenant and per-app auth, quotas, limits, routing, metering; monitoring, alerting, fallback, failover | [Governance](governance.md) | Tenant model, layered limits, SLOs and alert list, fallback matrix |

@@ -64,7 +64,7 @@ Any backend (self-hosted vLLM / SGLang, external API) plugged in behind the gate
 | A separate health endpoint | Cooldown and removal are based on it, not guessed from business error rates |
 | Prometheus metrics: waiting, running, KV-cache usage, TTFT / TPOT histograms | Autoscaling and capacity planning depend on them |
 | Declared context window and max output | Lets the gateway fall back to a long-context pool when input is too long |
-| Pass the request id through; every hop keeps a metadata-only access log | Otherwise a failure can only be placed "somewhere in inference"; see [operations](operations.md) |
+| Pass the request id through; every hop keeps a metadata-only access log | Otherwise a failure can only be placed "somewhere in inference"; see [operating lessons](operations.md) |
 | Propagate client disconnects hop by hop to the engine | Otherwise the engine finishes requests nobody is waiting for, wasting compute |
 
 The inference layer may itself have several hops, e.g. a managed MaaS gateway → PD proxy → prefill (P) node → decode (D) node. Every requirement above applies to each hop, not only to the final engine.

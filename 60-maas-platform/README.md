@@ -45,7 +45,7 @@ Boundaries, interface contracts and the request path: **[architecture and interf
 | [Model onboarding and release](model-lifecycle.md) | Model registry, five gates, canary steps and rollback triggers, self-hosted and external models behind one API |
 | [Inference and capacity planning](inference.md) | Interactive / long-context / batch profiles, continuous batching and KV-cache trade-offs, autoscaling signals, benchmark definitions, capacity and unit-cost formulas |
 | [Governance and reliability](governance.md) | Tenant model, four layers of limits, SLA routing, metering and chargeback, monitoring and alerts, fallback and failover, SLOs |
-| [Operations and fault isolation](operations.md) | The seven hops of one call, eight problem classes, five lines of work, reusable assets; from a real project's operations review (with a corrections log) |
+| [Operating lessons](operations.md) | Ten lessons abstracted from a real project: hop-by-hop isolation, error tiers, fallback drills, cancellation, PD disaggregation, metric semantics, change and compliance |
 | [ADR-001 LiteLLM as the model gateway](adr/001-litellm-as-gateway.md) | Why not build a gateway, and where the boundary is |
 | [ADR-002 vLLM primary, SGLang as comparison](adr/002-vllm-primary-engine.md) | Engine choice and switching criteria |
 | [ADR-003 SLA-tiered pools, not one big pool](adr/003-sla-tiered-pools.md) | How a shared GPU fleet is isolated |
@@ -65,7 +65,7 @@ design document and to an output someone can accept or reject.
 | Model onboarding and release: register → validate → canary → rollback; self-hosted and external behind one API | [Model lifecycle](model-lifecycle.md) | Registry schema, five gates, rollback triggers |
 | Inference optimisation: deployment and scaling for interactive / long-context / batch; TTFT, output speed, throughput, unit cost | [Inference and capacity](inference.md) | Three profiles, benchmark definitions, cost formula |
 | Governance and reliability: per-tenant and per-app auth, quotas, limits, routing, metering; monitoring, alerting, fallback, failover | [Governance](governance.md) | Tenant model, layered limits, SLOs and alert list, fallback matrix |
-| Delivery and collaboration: component selection, critical-path validation, go-live; data-driven optimisation | [ADRs](adr/001-litellm-as-gateway.md), [go-live checklist](governance.md#go-live-checklist), [operations](operations.md) | Selection ADRs, acceptance checklist, problem classes and improvement lines from real traffic |
+| Delivery and collaboration: component selection, critical-path validation, go-live; data-driven optimisation | [ADRs](adr/001-litellm-as-gateway.md), [go-live checklist](governance.md#go-live-checklist), [operating lessons](operations.md) | Selection ADRs, acceptance checklist, lessons and an operating system drawn from real operation |
 | Engines: how continuous batching, KV cache, quantisation and multi-GPU parallelism affect latency, throughput and memory | [Inference](inference.md#how-engine-settings-move-the-three-numbers) | Effect table, KV-cache memory worked example |
 | Kubernetes and GPU resource management | [Inference](inference.md#gpu-pools-and-sharing) | Pool layout, sharing modes, priority and pre-emption |
 | Multi-tenant API governance: routing, quotas and capacity by latency, availability and cost | [Governance](governance.md#sla-tiers-and-routing), [capacity planning](inference.md#capacity-planning) | SLA tier table, capacity formula and worked example |

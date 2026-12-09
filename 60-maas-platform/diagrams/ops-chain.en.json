@@ -54,8 +54,8 @@
     {
       "id": "maas",
       "type": "external",
-      "label": "MaaS gateway",
-      "sublabel": "black box: no logs",
+      "label": "Inference gateway",
+      "sublabel": "managed MaaS · black box",
       "row": 0,
       "col": 3,
       "size": [

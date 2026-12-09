@@ -43,7 +43,7 @@
 | [模型接入与发布](model-lifecycle.zh-CN.md) | 模型注册表、五道门禁、灰度比例与回滚条件、私有模型和外部 API 统一接入 |
 | [推理服务与容量规划](inference.zh-CN.md) | 交互 / 长上下文 / 批处理三档配置、连续批处理与 KV Cache 的取舍、扩缩容信号、压测口径、容量与单位成本公式 |
 | [服务治理与稳定性](governance.zh-CN.md) | 租户模型、四层限流、SLA 路由、用量核算与分账、监控告警、降级与故障切换、SLO |
-| [运营与故障定位](operations.zh-CN.md) | 一次调用穿过的七段链路、八类问题、五条运营主线、可复用资产；来自真实项目的运营复盘（附修正记录） |
+| [运营经验](operations.zh-CN.md) | 从真实项目抽象出的十条运营经验：分段定位、错误分层、回退演练、取消传递、PD 分离、指标口径、变更与合规 |
 | [ADR-001 用 LiteLLM 做模型网关](adr/001-litellm-as-gateway.zh-CN.md) | 为什么不自研网关，以及边界放在哪 |
 | [ADR-002 vLLM 为主引擎，SGLang 做对照](adr/002-vllm-primary-engine.zh-CN.md) | 引擎选型与切换条件 |
 | [ADR-003 按 SLA 分池，而不是一个大池](adr/003-sla-tiered-pools.zh-CN.md) | 共享 GPU 池的隔离方式 |
@@ -61,7 +61,7 @@
 | 模型接入与发布：注册 → 部署验证 → 灰度 → 回滚，私有与外部统一接入 | [模型发布](model-lifecycle.zh-CN.md) | 注册表 schema、五道门禁、回滚触发条件 |
 | 推理服务优化：交互 / 长上下文 / 批处理的部署与扩缩容；TTFT、输出速度、吞吐、单位成本 | [推理与容量](inference.zh-CN.md) | 三档配置、压测口径、成本公式 |
 | 服务治理与稳定性：按租户和应用鉴权、配额、限流、路由、核算；监控、告警、降级、切换 | [治理与稳定性](governance.zh-CN.md) | 租户模型、限流分层、SLO 与告警清单、降级矩阵 |
-| 业务落地与技术协同：选型、关键链路验证、上线；用数据持续优化 | [ADR](adr/001-litellm-as-gateway.zh-CN.md)、[上线验收清单](governance.zh-CN.md#上线验收清单)、[运营与故障定位](operations.zh-CN.md) | 选型 ADR、验收清单、基于真实调用数据的问题分类与优化主线 |
+| 业务落地与技术协同：选型、关键链路验证、上线；用数据持续优化 | [ADR](adr/001-litellm-as-gateway.zh-CN.md)、[上线验收清单](governance.zh-CN.md#上线验收清单)、[运营经验](operations.zh-CN.md) | 选型 ADR、验收清单、从真实运营中抽象的经验与运营体系 |
 | 推理引擎：连续批处理、KV Cache、量化、多卡并行对延迟 / 吞吐 / 显存的影响 | [推理与容量](inference.zh-CN.md#引擎参数怎么影响三个数字) | 参数影响表、KV Cache 显存算例 |
 | K8s 与 GPU 资源管理 | [推理与容量](inference.zh-CN.md#gpu-池与共享) | GPU 池划分、共享方式、优先级与抢占 |
 | 多租户 API 治理：按响应时间、可用性、成本定路由、配额、容量 | [治理与稳定性](governance.zh-CN.md#sla-分级与路由)、[容量规划](inference.zh-CN.md#容量规划) | SLA 分级表、容量公式与算例 |

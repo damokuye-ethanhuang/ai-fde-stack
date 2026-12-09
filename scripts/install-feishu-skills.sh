@@ -1,9 +1,9 @@
 #!/bin/bash
-# 🦞 一键安装飞书全部 28 个 Skill
+# 一键安装飞书全部 28 个 Skill
 set -euo pipefail
 
 echo "╔══════════════════════════════════════╗"
-echo "║   🦞 Install Feishu Skills          ║"
+echo "║   Install Feishu Skills             ║"
 echo "╚══════════════════════════════════════╝"
 echo ""
 

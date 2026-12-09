@@ -1,8 +1,8 @@
 apiVersion: v2
 name: ai-fde-stack
 description: AI FDE Stack — reference runtime for enterprise AI delivery (OpenAI-compatible agent API + Postgres, offline/K3s friendly)
-version: 2.1.0
-appVersion: "2.1.0"
+version: 2.1.1
+appVersion: "2.1.1"
 type: application
 keywords:
   - ai

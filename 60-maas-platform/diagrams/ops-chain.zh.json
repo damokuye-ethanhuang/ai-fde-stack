@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "一次调用的七段链路：灰色三段是没有日志的黑盒，运营先定位失败在第几段",
+    "output": "ops-chain.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 100,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "客户端",
+      "sublabel": "黑盒：只能从 ELB 反推",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "elb",
+      "type": "security",
+      "label": "ELB",
+      "sublabel": "访问日志 · 499/5xx",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "litellm",
+      "type": "backend",
+      "label": "LiteLLM",
+      "sublabel": "SpendLogs · 错误日志",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "maas",
+      "type": "external",
+      "label": "MaaS 网关",
+      "sublabel": "黑盒：无日志",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "pd",
+      "type": "external",
+      "label": "PD 代理",
+      "sublabel": "黑盒：无日志",
+      "row": 1,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "p",
+      "type": "cloud",
+      "label": "P 节点",
+      "sublabel": "引擎指标 · 预填充",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "d",
+      "type": "cloud",
+      "label": "D 节点",
+      "sublabel": "引擎指标 · 解码 · KV",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [],
+  "connections": [
+    {
+      "from": "client",
+      "to": "elb",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "elb",
+      "to": "litellm",
+      "label": "转发"
+    },
+    {
+      "from": "litellm",
+      "to": "maas",
+      "label": "路由 · 回退",
+      "variant": "emphasis"
+    },
+    {
+      "from": "maas",
+      "to": "pd",
+      "label": "转发"
+    },
+    {
+      "from": "pd",
+      "to": "p",
+      "label": "预填充"
+    },
+    {
+      "from": "p",
+      "to": "d",
+      "label": "KV 传输",
+      "variant": "dashed"
+    }
+  ]
+}

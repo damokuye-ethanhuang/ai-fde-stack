@@ -1,228 +1,328 @@
-# Deploying containerised apps offline: options, trade-offs, recommendation
+# Deploying containerised apps onto a customer's internal K8s: options, trade-offs, recommendation
 
 **English** · [简体中文](README.zh-CN.md)
 
 When the customer network cannot reach the internet, there are four common ways to deploy a
-containerised application: import images on each node, an internal registry plus a bastion,
-GitOps inside the network, or plugging into the customer's own CI/CD. This note covers how each one
-works and what it costs, then gives a recommendation and a way to choose.
+containerised application onto the customer's Kubernetes cluster: import images on each node, an
+internal registry plus Helm, GitOps inside the network, or the customer's own CI/CD. Using
+**deploying the LiteLLM gateway** as the example, this note covers what to prepare beforehand, how
+each option works, what it costs, and which one to pick.
 
-The default environment is **CCE or a standard Kubernetes cluster** (managed in the customer's
-private cloud, or self-built), with examples from the
-[LiteLLM internal HA gateway](../litellm-ha/README.md) deployment project. Sites with only a few bare
-machines use **K3s**; the differences are in [K3s compatibility](#k3s-compatibility). Terms are in bold
-the first time they appear and explained in the [glossary](#glossary). Install commands are in the
-[field delivery playbook](../../10-playbooks/field-delivery.md) and the [deploy overview](../README.md).
+## Assumptions
 
-## The three things every offline deployment has to solve
+- **The customer already runs Kubernetes** (1.28 or later, CCE or self-built); neither the cluster nor
+  the rest of the internal network can reach the internet.
+- **The internal network has an image registry** (**Harbor**, or **SWR** in a private cloud). Options 1
+  and 2 cover what to do when it does not.
+- **The engineer's laptop can join the customer network** (a cable on site or a customer VPN) and reach
+  both the cluster API server and the registry. If the customer requires every operation to run on a
+  **bastion**, copy the same delivery directory there; the steps do not change.
+- **The workload is LiteLLM**: one LiteLLM image, one Helm chart (with a database migration Job), and
+  PostgreSQL and Redis provided by the customer. The chart comes from the
+  [LiteLLM deployment project](https://github.com/damokuye-ethanhuang/huaweicloud-ha-litellm-deploy);
+  the architecture is described in [LiteLLM as an internal HA gateway](../litellm-ha/README.md).
 
-Whichever option you pick, it answers the same three questions:
+Terms are in bold the first time they appear and explained in the [glossary](#glossary).
 
-1. **Getting in**: how images, charts and binaries cross the **air-gap**.
-2. **Where they live**: in an internal **image registry** (SWR / Harbor), or imported onto every node.
-3. **Install and upgrade**: who runs the install, with what tool, and how it rolls back.
+## The picture
 
-![Offline deployment in three segments: build side, crossing the gap, customer side](diagrams/overview.en.svg)
+![Overview: prepare beforehand, the engineer's laptop joins the customer network, push images and install onto K8s](diagrams/overview.en.svg)
 
-Two conclusions hold for every option:
+The work has two parts:
 
-- **An internet-side pipeline cannot push into the customer network.** Build-side CI ends at
-  "produce a bundle we can trust"; once across the gap, people or tools inside run the install and
-  the cluster *pulls* from the internal registry.
-- **② is where you get stuck, not ③.** A bundle too large to transfer, antivirus deleting a binary,
-  a three-day approval: each costs more time than installing the app. Ask about media, file-size
-  limits and the approval process before you travel.
+1. **Preparation** (on the company network): collect everything the LiteLLM deployment needs into one
+   **delivery directory**, verify it, and copy it to the engineer's laptop.
+2. **On site** (inside the customer network): the laptop joins the customer network, pushes the images
+   into the internal registry, installs with Helm, and runs a smoke test.
 
-The four options differ mainly in ③: where the images live and who runs the install.
+Nine times out of ten, how the site visit goes is decided by part one. The next chapter is a reusable
+preparation that all four options share.
 
-## Option 1: import on each node
+## Preparation
 
-`docker save` the images to tars, then on **every node** at the site `docker load` (on K3s,
-`k3s ctr images import`), and deploy with Helm or `kubectl apply`. No registry: images live only on
-the nodes, the chart sets `pullPolicy: IfNotPresent`, and image names carry no registry prefix.
+### What to collect from the customer
 
-This repo's [`build-offline-package.sh`](../../scripts/build-offline-package.sh) is option 1.
+Send this table a week before the visit and get every answer. Any missing item can stop the work on
+site.
 
-| Pros | Cons |
-|---|---|
-| Simplest; the customer provides nothing | Every new node needs another import |
-| The bundle's contents are obvious, easy to debug | A Pod scheduled to a missed node goes `ImagePullBackOff` |
-| Good for a first POC, running the same day | Breaks on clusters whose nodes autoscale or get replaced (CCE) |
-| | Upgrades are manual node by node, and easy to miss |
-
-**Fits**: one machine or two or three fixed nodes, a few upgrades a year. In practice, K3s. With the
-K3s **Embedded Registry Mirror** enabled, importing on one node lets the others pull peer-to-peer,
-which eases the per-node chore.
-
-## Option 2: internal registry + bastion
-
-The customer network has an image registry (**SWR** in the same private cloud, or the customer's
-**Harbor**) and a **bastion**. The bundle is copied to the bastion, images are pushed into the
-registry, `helm upgrade --install` runs from the bastion, and nodes pull from the registry.
-
-![Option 2 step by step: images in, install, verify](diagrams/seq.en.svg)
-
-The LiteLLM project already scripts this flow. Several pieces are worth copying:
-
-| Step | What the LiteLLM project does | Why |
+| Item | Why | Example |
 |---|---|---|
-| Image into registry | `push-image.sh`: check network, auth and disk first; after the push, read the manifest back and compare digests | `docker push … \| tail` swallows the exit status, so a failed push looks like success |
-| Bundle | `remote-deploy.sh bundle`: rendered values + chart + smoke test in one directory | The bastion needs no Terraform, no cloud credentials, no repo clone |
-| Execute | `remote-deploy.sh deploy-app`: `helm upgrade --install` on the bastion | The cluster API has no public endpoint; only the bastion reaches it |
-| Secrets | Each command streams them over SSH into a tmpfs (`/dev/shm`) directory removed on exit | The bastion is shared; it should not keep a cluster-admin credential |
-| Verify | `remote-deploy.sh verify`: smoke test on the bastion | "helm returned 0" is not "the service works" |
+| K8s version and node CPU architecture | The chart needs ≥ 1.28; arm64 nodes need arm64 images | 1.29, amd64 |
+| Registry address and project | Decides the image references in values | `harbor.example.internal/litellm` |
+| Push and pull accounts | Push to load images on site; pull becomes the imagePullSecret. Prefer **robot accounts** | `robot$litellm-push` / `robot$litellm-pull` |
+| Registry certificate | With a self-signed certificate, both the laptop and the nodes must trust it | `harbor-ca.crt` |
+| Namespace and permissions | Can you create the namespace, Secrets and Jobs? | `litellm`, namespace admin |
+| PostgreSQL and Redis endpoints | LiteLLM keeps keys, spend and rate limits there | host, port, database; passwords entered on site |
+| Model endpoint | The internal model service LiteLLM forwards to | `http://model.example.internal/v1` |
+| Entry point | Ingress class, load balancer, hostname and certificate | `nginx`, `llm-gw.example.internal` |
+| How the laptop connects | Cable or VPN; can it reach the API server and the registry? | VPN, 6443 and 443 open |
+| Media and approval rules | USB allowed? file-size cap? antivirus scan? change window? | USB allowed, ≤ 4 GB per file |
 
-Cloud and offline differ only in where step 2 gets its images. In the cloud the bastion pulls from a
-public mirror and pushes to SWR (`mirror-image.sh`); offline, images arrive as tars in the bundle and
-go in with `docker load` + `docker push`, or `skopeo copy docker-archive:… docker://…`. Everything
-after that is identical, so run the cloud deployments the same bastion-and-bundle way and the
-scripts barely change offline.
+### The delivery directory
+
+Everything goes in one directory whose name carries the version. On site, this directory is all you
+need.
+
+![Delivery directory layout](diagrams/bundle.en.svg)
+
+```text
+litellm-delivery-1.106.3/
+├── README.md                 # on-site steps: run the scripts in order
+├── images.txt                # image list: internal reference + digest
+├── SHA256SUMS                # checksums of every file in the directory
+├── images/
+│   └── litellm-1.106.3.tar   # docker-archive format
+├── charts/
+│   └── litellm-0.1.0.tgz     # output of helm package
+├── values/
+│   ├── values-base.yaml      # shared defaults: replicas, resources, probes
+│   └── values-site.yaml      # this customer: registry, entry point, model endpoint (no passwords)
+├── tools/                    # binaries for the laptop: helm, kubectl, skopeo
+├── certs/                    # the customer's registry CA
+└── scripts/
+    ├── 00-preflight.sh       # verify SHA256SUMS; check cluster, registry, database reachability
+    ├── 10-push-images.sh     # push per images.txt, read digests back and compare
+    ├── 20-create-secrets.sh  # prompt for passwords; create imagePullSecret and app Secret
+    ├── 30-install.sh         # helm upgrade --install
+    ├── 40-verify.sh          # smoke test
+    └── 90-rollback.sh        # helm rollback to the previous revision
+```
+
+Rules:
+
+- **No passwords in the directory.** `values-site.yaml` holds addresses only; the database password and
+  `LITELLM_MASTER_KEY` are entered at the prompt of `20-create-secrets.sh` and go straight into a
+  Kubernetes Secret.
+- **The image list is the single source.** `images.txt` drives packaging, pushing and reconciliation;
+  no script names an image on its own.
+- **Scripts run in numbered order and are safe to re-run.** If one fails, fix the cause and re-run from
+  that number.
+- **A new customer changes only `values-site.yaml` and `certs/`.** Everything else is identical across
+  customers, which is what makes the directory reusable.
+
+### Checks before you leave
+
+| Check | How | Pass |
+|---|---|---|
+| Image list complete | Render the chart, extract every image, reconcile with `images.txt` | Empty difference |
+| Image architecture | `skopeo inspect docker-archive:images/litellm-1.106.3.tar`, read `Architecture` | Matches the customer's nodes |
+| Checksums | `sha256sum -c SHA256SUMS` | All OK |
+| Chart renders | `helm template` with both values files | No errors; images point at the customer registry |
+| Full rehearsal | On a test cluster with no internet access, run `00` through `40` | Smoke test passes |
+| Tools work | Run every binary in `tools/` on the laptop you will take | Prints a version |
+
+Image reconciliation:
+
+```bash
+helm template litellm charts/litellm-0.1.0.tgz \
+  -f values/values-base.yaml -f values/values-site.yaml \
+  | grep -E '^\s*image:' | awk '{print $2}' | tr -d '"' | sort -u > /tmp/rendered.txt
+awk '{print $1}' images.txt | sort -u > /tmp/listed.txt
+comm -23 /tmp/rendered.txt /tmp/listed.txt   # must print nothing
+```
+
+In the LiteLLM chart the migration Job and the Deployment share one image, so the list has one entry.
+Init containers, sidecars and hook Jobs in other applications are exactly what this step catches.
+
+## Option 1: import images on each node
+
+No registry: the image tar is imported straight into each node's container runtime, and Pods find the
+image locally.
+
+**How:**
+
+1. Get SSH access to every node and copy `images/litellm-1.106.3.tar` to each.
+2. Import on every node. Kubernetes nodes usually run **containerd**, and the image must go into the
+   `k8s.io` namespace for the kubelet to see it:
+
+   ```bash
+   for node in $(cat nodes.txt); do
+     scp images/litellm-1.106.3.tar "$node":/tmp/
+     ssh "$node" sudo ctr -n k8s.io images import /tmp/litellm-1.106.3.tar
+   done
+   ```
+
+3. In values, use the imported image name, set `pullPolicy` to `IfNotPresent` or `Never`, and set no
+   `imagePullSecrets`.
+4. The rest matches option 2: `20-create-secrets.sh`, `30-install.sh`, `40-verify.sh`.
+
+**Where it breaks:**
+
+- **The kubelet garbage-collects images.** When node disk usage passes `imageGCHighThresholdPercent`
+  (85% by default), the kubelet deletes images no running container uses. Once a LiteLLM Pod is
+  evicted or recreated, its image may be gone and the Pod sits in `ErrImageNeverPull` or
+  `ImagePullBackOff`.
+- **New nodes have nothing.** After a scale-out or node replacement (managed node pools do this on
+  their own), the new node has no image.
+- **It needs SSH on every node.** Many customers grant Kubernetes access but no node login, which rules
+  this option out.
+- **Every upgrade repeats the import on every node.** Miss one and it is a latent failure.
 
 | Pros | Cons |
 |---|---|
-| Node churn does not matter; the cluster pulls for itself | Needs a registry, or a customer who lets you run one |
-| Push once, every node can pull | Image-name rewrites and pull credentials to maintain (credentials expire) |
-| Helm keeps revisions; upgrade and rollback are one command | The registry needs operating: certificates, disk, backup |
-| Fully scriptable; quality does not depend on who is on site | The bastion needs `kubectl`, `helm` and friends prepared |
+| No registry needed | Needs SSH on every node |
+| Fastest first run; fine for a POC | Images get garbage-collected; a recreated Pod may not start |
+| Easy to debug: the image is on the node | Scale-out and node replacement need a re-import |
+| | Upgrades repeat node by node and are easy to miss |
 
-**Fits**: the customer provides a Kubernetes cluster with many or changing nodes. On CCE it is
-essentially the only sensible option, and it is the most common approach among vendors doing
-on-premises delivery.
+**Fits**: no registry and none allowed, a short POC, few fixed nodes. A `nodeSelector` that pins
+LiteLLM to the imported nodes reduces surprises. For anything long-lived, move to option 2.
 
-If the customer network has **no** registry, two tools bring one with them:
+## Option 2: internal registry + Helm
+
+Images go into the customer's internal registry, nodes pull from it, and the laptop installs and
+upgrades with Helm. This is the most common way to deploy on premises.
+
+![Option 2 step by step: verify, push images, create Secrets, install, verify](diagrams/seq.en.svg)
+
+**How** (each step is a script in the delivery directory):
+
+1. **`00-preflight.sh`**: verify `SHA256SUMS`; `kubectl version` to reach the cluster; `skopeo login`
+   to reach the registry; confirm the namespace exists or can be created; test PostgreSQL, Redis and
+   the model endpoint.
+2. **`10-push-images.sh`**: push each entry of `images.txt` with **skopeo**, then read the digest back
+   from the registry and compare:
+
+   ```bash
+   skopeo copy --dest-cert-dir certs/ \
+     docker-archive:images/litellm-1.106.3.tar \
+     docker://harbor.example.internal/litellm/litellm:1.106.3
+   skopeo inspect --cert-dir certs/ \
+     docker://harbor.example.internal/litellm/litellm:1.106.3 | jq -r .Digest
+   ```
+
+3. **`20-create-secrets.sh`**: create the pull credential `regcred` and the app Secret `litellm-env`
+   LiteLLM needs (`DATABASE_URL`, `LITELLM_MASTER_KEY`, `LITELLM_SALT_KEY`, `REDIS_PASSWORD`).
+   Passwords are typed at the prompt and never written to disk.
+4. **`30-install.sh`**:
+
+   ```bash
+   helm upgrade --install litellm charts/litellm-0.1.0.tgz -n litellm \
+     -f values/values-base.yaml -f values/values-site.yaml \
+     --set existingSecret=litellm-env --set 'imagePullSecrets[0].name=regcred' \
+     --wait --timeout 15m
+   ```
+
+   LiteLLM's database migration is a **Helm hook** Job (`pre-install` / `pre-upgrade`) that runs before
+   the Deployment. If it fails, the install stops there, so new Pods never run against an old schema.
+5. **`40-verify.sh`**: from inside the customer network, call `/health/readiness` and one
+   `/v1/chat/completions`, proving LiteLLM reaches the database, Redis and the model endpoint.
+
+Several practices from the LiteLLM deployment project go straight into these scripts:
+
+| Practice | Source | Why |
+|---|---|---|
+| Read the manifest back after a push and compare digests | `push-image.sh` | `docker push … \| tail` swallows the exit status, so a failed push looks like success |
+| Run from one directory holding rendered values, chart and smoke test | `remote-deploy.sh bundle` | The machine that runs it needs no source tree and no extra credentials |
+| Pass secrets through a tmpfs directory (`/dev/shm`) removed on exit | `remote-deploy.sh` | The machine may be shared, e.g. a bastion, and should keep no credential |
+| Smoke-test from inside after the install | `remote-deploy.sh verify` | "helm returned 0" is not "the service works" |
+
+| Pros | Cons |
+|---|---|
+| Scale-out, node replacement and image GC do not matter; nodes pull for themselves | Needs a registry plus push and pull accounts |
+| No node SSH; Kubernetes and registry access are enough | Pull credentials to maintain; an expired account stops pulls |
+| Helm keeps revisions; upgrade and rollback are one command each | Self-signed certificates must be trusted on both the laptop and the nodes |
+| Fully scripted; a new customer changes only `values-site.yaml` | |
+
+**Fits**: nearly every customer with a Kubernetes cluster and an internal registry.
+
+If the internal network has **no** registry and the deployment is long-lived, bring one with you:
 
 - **Zarf**: packages images and charts into one artifact; `zarf init` starts a registry inside the
   cluster and deploys rewrite image references automatically. Reached 1.0 under the OpenSSF in
   November 2026.
-- **Hauler** (Rancher Government): collects images, charts and files into a local store;
-  `hauler store serve` stands up a temporary registry on site. It only moves things; you still deploy
-  with Helm.
+- **Hauler** (Rancher Government): collects images and charts into a local store; `hauler store serve`
+  stands up a temporary registry on site. It only moves things; you still deploy with Helm.
 
 ## Option 3: GitOps inside the network
 
-The customer runs a git server (Gitea / GitLab) and **Argo CD** or Flux. Delivery pushes images into
-the internal registry and commits the chart and per-environment values to internal git; Argo CD sees
-the desired state change, converges the cluster, and keeps watching for drift.
+The customer runs a git server (Gitea / GitLab) and **Argo CD**. Images still go into the internal
+registry, but nobody runs `helm upgrade`: the chart and per-environment values are committed to
+internal git, Argo CD syncs the change and keeps checking that the cluster matches git.
 
 ![Option 3: GitOps inside the customer network](diagrams/gitops.en.svg)
 
-It is a layer on top of option 2: same registry, and Argo CD usually still renders with Helm. What it
-replaces is a person typing commands on the bastion.
+With LiteLLM: the customer has dev, test and prod gateways, one values file each. Upgrading LiteLLM
+means pushing the new image, changing the tag in values and committing; Argo CD syncs the environments
+in turn. A hand edit in the cluster is detected and alerted.
 
 | Pros | Cons |
 |---|---|
-| Cheapest way to keep many environments (dev, test, prod, regions) identical | Two more components inside: git and Argo CD |
+| Cheapest way to keep many environments identical | Git and Argo CD to run inside |
 | Every change is a commit; audit and rollback are the git log | Needs a customer platform team, or nobody uses it after six months |
-| Hand edits in the cluster are detected and alerted | High first-time setup cost; not worth it for a single environment |
+| Hand edits in the cluster are detected | High setup cost; not worth it for one environment |
 
-**Fits**: many environments for one customer, frequent upgrades, a platform team that already uses
-or will adopt GitOps.
+**Fits**: many environments for one customer, frequent upgrades, and a platform team that already
+uses or will adopt GitOps.
 
 ## Option 4: plug into the customer's CI/CD
 
-The customer network **already** has CI/CD (Jenkins, KubeSphere DevOps, their private cloud's DevOps
-platform) and every app must go through it. You deliver images (into their registry) + a chart + a
-pipeline definition or deployment instructions, and their pipeline deploys.
+The customer has a central release platform (Jenkins, KubeSphere DevOps, ...) and every app must ship
+through it. You deliver images (into their registry) + a chart + deployment instructions, and their
+pipeline deploys. The delivery directory still applies; their release job replaces `30-install.sh`.
 
 | Pros | Cons |
 |---|---|
-| Fits the customer's change management and audit rules | The customer runs the deploy; debugging depends on their cooperation |
-| Routine upgrades after delivery can be handed over | Every platform differs; the adaptation effort is unpredictable |
-| You do not need long-term access to their environment | Pipeline capability varies; some accept YAML but not Helm |
+| Fits the customer's change management and audit | The customer runs the deploy; debugging needs their help |
+| Routine upgrades can be handed over | Every platform differs; adaptation effort is unpredictable |
+| No long-term access to their environment | Some platforms take YAML, not Helm; render with `helm template` first |
 
-**Fits**: large state-owned enterprises, banks, and others with a central DevOps platform and change
-process. It is option 2 or option 3 with the customer as the operator.
+**Fits**: large state-owned enterprises, banks and others with a central release platform and change
+process.
 
 ## The four options side by side
 
-| | 1 Import on nodes | 2 Registry + bastion | 3 In-network GitOps | 4 Customer CI/CD |
+| | 1 Import on nodes | 2 Registry + Helm | 3 In-network GitOps | 4 Customer CI/CD |
 |---|---|---|---|---|
-| Customer provides | A few machines | Registry + bastion + cluster | Registry + git + Argo CD + cluster | Their whole platform |
-| First delivery effort | Low | Medium | High | Medium, depends on their platform |
-| Effort per upgrade | High (per node) | Low (one command) | Lowest (a commit) | Low (they run it) |
-| Node churn | Not supported | Supported | Supported | Supported |
+| Customer provides | Node SSH | Registry accounts + K8s access | Registry + git + Argo CD | Their release platform |
+| First deployment effort | Low | Medium | High | Medium, depends on their platform |
+| Effort per upgrade | High (per node) | Low (one command) | Lowest (one commit) | Low (they run it) |
+| Scale-out / node replacement | Re-import | Unaffected | Unaffected | Unaffected |
 | Rollback | Manual | `helm rollback` | Revert the commit | Depends on their platform |
 | Consistency across environments | Poor | Medium | Good | Depends on their platform |
-| Demands on the customer team | None | Basic operations | A platform team | A platform team |
-| Typical site | POC, K3s single node / small cluster | CCE / K8s on-premises delivery | Many environments, frequent upgrades | Large enterprise central platform |
+| Demands on the customer team | Low | Basic operations | A platform team | A platform team |
+| Typical site | Short POC | Most on-premises deployments | Many environments, frequent upgrades | Central release platform |
 
 ## Recommendation
 
-**Default to option 2: internal registry + bastion + Helm.** Because:
+**Default to option 2: internal registry + Helm, with the delivery directory above.** Because:
 
-- It asks the least of the customer that still scales: one registry and one bastion, which most
-  customers with Kubernetes already have.
-- Cloud and offline use the same flow with a different image source, so the scripts carry over.
-- It degrades to option 1 (a K3s site can start without a registry), upgrades smoothly to option 3
-  (swap `helm upgrade` for Argo CD), and its output (images + chart) is exactly what option 4 needs.
+- It asks little of the customer: a registry account and access to one namespace, which nearly every
+  customer with Kubernetes can grant.
+- It does not depend on nodes; scale-out, replacement and image GC do not affect it.
+- It grows into option 3 (swap `helm upgrade` for Argo CD), and the delivery directory is already what
+  option 4 needs.
 
-Pick another option only when the conditions are clear: option 1 for a two- or three-machine POC;
-option 3 when the customer has a platform team and many environments; option 4 when the customer
-requires their platform.
+Pick another option only when the conditions are clear: option 1 for a POC with no registry; option 3
+when there are many environments and a platform team; option 4 when the customer requires their
+platform.
 
 ![Choosing an option by what the customer already has](diagrams/decision.en.svg)
 
 Rule of thumb: **choose by what the customer already has, not by what you would like to use.** Bring
-Argo CD to a customer with two servers and you become its only operator.
+Argo CD to a customer with one environment and no platform team and you become its only operator.
 
-### Deployment tool: Helm or something else
+### Deployment tool: why Helm
 
-In all four options the "describe and install the app" step is almost always **Helm**: it packages
-the dozen Kubernetes objects of one app into a chart, one `values.yaml` per customer or platform,
-with built-in revisions and rollback, and Argo CD and most customer platforms take charts directly.
-Kustomize and plain YAML have users too, but lack parameters and revisions when shipping to a third
-party.
+In all four options the "describe and install the app" step is almost always **Helm**: LiteLLM's
+Deployment, Service, Ingress, ConfigMap, migration Job and the rest are one chart; each customer gets
+one `values-site.yaml`; revisions and rollback are built in; Argo CD and most customer platforms take
+charts directly.
 
-Helm only installs. It does not get images into the network, make sure the cluster can pull them, or
-tell you whether the bundle was tampered with. The LiteLLM chart says
-`repository: ghcr.io/berriai/litellm` and `imagePullSecrets: swr-cred`; on delivery the repository
-must point at the internal registry and the credential must exist in the namespace first, otherwise
-Helm reports success and the Pods never get their images.
-
-## K3s compatibility
-
-When the customer gives you bare machines, installing K3s yourself is the least work (offline install
-in the [deploy overview](../README.md#k3s-offline)). The goal is **one chart, two values files**:
-`values-cce.yaml` and `values-k3s.yaml`, with no forked templates.
-
-| Concern | CCE / standard K8s | K3s | How the chart stays compatible |
-|---|---|---|---|
-| Image source | SWR / Harbor with `imagePullSecrets` | Imported on nodes (option 1), or a bundled registry (option 2) | Make `image.repository` and `imagePullSecrets` parameters; the K3s file may leave them empty |
-| Rewriting image references | Write the internal registry into values | Or mirror the public name to the internal registry in `/etc/rancher/k3s/registries.yaml` | Support both; on K3s prefer `registries.yaml`, one less chart change |
-| Sharing images across nodes | The registry does it | Enable the **Embedded Registry Mirror** (`--embedded-registry`); nodes pull peer-to-peer | No chart change |
-| Entry point | ELB + CCE Ingress annotations (`kubernetes.io/elb.*`) or Envoy Gateway | Bundled Traefik Ingress; `LoadBalancer` served by ServiceLB on node IPs | Make `ingress.className` and `annotations` parameters |
-| Storage | Cloud disk StorageClass | `local-path` (data lives on one node and dies with it) | Make `storageClass` a parameter; plan database backup separately on K3s |
-| Database, cache | Managed RDS, Redis | Usually in-cluster StatefulSets | A switch between "external connection string" and "bundled" |
-| Node churn | Nodes autoscale and get replaced | Mostly fixed | This is why option 1 does not work on CCE |
-| Where commands run | The bastion | Often the master node | Same bundle layout, different machine |
-
-Two common traps:
-
-- **K3s uses containerd, not Docker.** Images loaded with `docker load` are invisible to K3s. Use
-  `k3s ctr images import`, or drop the tars into `/var/lib/rancher/k3s/agent/images/` so K3s imports
-  them on start.
-- **`registries.yaml` only takes effect after K3s restarts**, and it must be changed on every node.
+Helm only installs. Getting images into the registry, making sure the cluster can pull them, and
+proving the files were not tampered with are the job of `images.txt`, `10-push-images.sh`,
+`20-create-secrets.sh` and `SHA256SUMS` in the delivery directory.
 
 ## How to measure it
 
-| Metric | How to measure | Bar (reference) |
+| Metric | How | Bar (reference) |
 |---|---|---|
-| Bundle completeness | Reconcile the images the chart renders against the images in the bundle | Difference = 0, checked on every build |
-| Image integrity | After pushing to the internal registry, read the manifest back; digest matches the build side | 100% |
-| Install time on site | From copying the bundle in to a passing smoke test | ≤ 1 hour per cluster |
-| Manual steps | Commands a person has to type in the playbook | Over 20 means write an install script |
-| Bundle size | `du -sh` | Fits the media the customer allows |
+| Completeness | Reconcile the images the chart renders with `images.txt` | Difference = 0, on every build |
+| Image integrity | Read digests back after the push and compare with `images.txt` | 100% |
+| Time on site | From joining the customer network to a passing smoke test | ≤ 1 hour |
+| Manual work on site | Commands typed outside the numbered scripts | 0; fold any into a script |
 | Upgrade and rollback time | From start to a passing smoke test; same for rollback | Rollback ≤ upgrade |
-| Traceability | Every running image maps back to a digest, an SBOM and a signature | 100% digests or immutable tags |
-
-A starting point for the image reconciliation:
-
-```bash
-helm template app ./chart -f values-cce.yaml \
-  | grep -E '^\s*image:' | awk '{print $2}' | tr -d '"' | sort -u > want.txt
-# packed.txt is the list the packaging script actually docker-saved; must be empty
-comm -23 want.txt packed.txt
-```
+| Reusability | Files changed for a new customer | Only `values-site.yaml` and `certs/` |
 
 ## Common failures
 
@@ -230,71 +330,52 @@ Listed by symptom, because that is what you search for on site.
 
 | Symptom | Usual cause | Prevention |
 |---|---|---|
-| Some Pods `ImagePullBackOff` | Missing image: init containers, Helm hook Jobs, images an Operator pulls at runtime; `helm template` cannot see them | Before packaging, do a full install online and list **running** images with `kubectl get pods -A -o jsonpath` |
-| All Pods `ImagePullBackOff` with 401 / `unauthorized` | No pull credential in the namespace, or it expired (SWR's temporary login lasts 24 hours) | Use a long-lived credential or robot account; create the Secret before installing the chart |
-| Same tag behaves differently on site and in test | Mutable tag (`latest`, or a re-pushed tag) | Pin by digest; enable immutable tags in the registry |
-| `exec format error` | amd64 image on arm64 hardware (common in domestic-substitution sites: Kunpeng, Phytium) | Build multi-arch images; package for the customer's architecture |
-| `x509: certificate signed by unknown authority` | Internal Harbor with a self-signed certificate the nodes do not trust | Ship the CA; distribute it to every node's containerd config first |
-| CRD changes ignored after upgrade | Helm creates CRDs in `crds/` on first install only and never upgrades them | Manage CRDs separately; `kubectl apply` them before the upgrade |
-| Checksum fails on site, or files vanish | Damaged media, antivirus deleting binaries, diode limits on size or type | Ship sha256 checksums; ask the customer's security team about media and file types early |
-| Nodes fail to join, certificates "expire" | No NTP inside, clocks drift | Check node clocks before install; point at the customer's internal NTP |
-
-## Where the two projects stand
-
-- **This repo** is option 1 + K3s: `build-offline-package.sh` produces `docker save` tars and every
-  node runs `k3s ctr images import`.
-- **The LiteLLM project** is option 2 + CCE: images into SWR with digest verification, the bundle runs
-  on the bastion, secrets never at rest.
-
-Next:
-
-- **Image reconciliation**: add the `comm` check above to both packaging scripts and fail the build
-  on a non-empty difference.
-- **Digests instead of tags**: both charts use `tag: "x.y.z"` and rely on never re-pushing a tag.
-- **Signatures and SBOMs**: checksums are enough until the customer's security team asks; then
-  cosign + syft.
-- **One chart**: converge on one chart with `values-cce.yaml` and `values-k3s.yaml`.
-- Zero-downtime upgrades get their own note (L7-03 in TOPICS).
+| Some Pods `ImagePullBackOff` | Missing image: init containers, sidecars, hook Jobs not in the list | Reconcile the image list and rehearse on a test cluster with no internet access |
+| All Pods `ImagePullBackOff` with 401 / `unauthorized` | No pull credential in the namespace, or the account expired | Use a non-expiring robot account; create the Secret before installing |
+| Option 1: a recreated Pod cannot find its image | The kubelet garbage-collected it, or the Pod landed on a new node | Move to option 2; pin nodes with `nodeSelector` meanwhile |
+| `exec format error` | amd64 image on arm64 nodes (common in domestic-substitution sites: Kunpeng, Phytium) | Confirm node architecture beforehand; prepare matching images |
+| `x509: certificate signed by unknown authority` | Self-signed registry certificate not trusted by the laptop or the nodes | Get the CA beforehand; the customer adds it to containerd's trust on the nodes |
+| Migration Job fails, install times out | Wrong database address or password, or a network policy blocks the database | `00-preflight.sh` tests database and Redis reachability first |
+| LiteLLM starts but calls fail | Wrong or unreachable model endpoint | The smoke test must include one real model call |
+| Checksums fail after copying in | Damaged media, antivirus deleting binaries | Ship `SHA256SUMS`; ask the customer about media and file-type rules beforehand |
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
-| **Air-gap / isolated network** | A network physically or logically cut off from the internet. Strict air-gaps need approval even for one-way transfer; loose ones simply have no egress. |
-| **Network gatekeeper / data diode / transfer host** | Ways across the gap. A gatekeeper (网闸) does controlled exchange between two networks; a data diode (光闸) is one-way only; a transfer host (摆渡机) is plugged into each side in turn, with files carried by hand. |
-| **Bastion (jump host)** | The only machine inside the customer network operators may log in to; every cluster operation starts here and is audited. |
-| **Container image** | A read-only package of an app and its runtime. Named `registry/name:tag`, e.g. `harbor.local/ai/app:2.1.1`. |
-| **Image registry** | The service that stores and serves images. Nodes pull from it when Pods start. |
-| **SWR** | Huawei Cloud's container image service (SoftWare Repository for Container); CCE pulls from it by default. |
-| **Harbor** | The most common self-hosted registry, a CNCF graduated project, with RBAC, vulnerability scanning, replication and immutable tags. |
-| **imagePullSecret** | A Kubernetes Secret holding registry credentials. Pods reference it to pull from a registry that needs login; it is per namespace. |
-| **Tag vs digest** | A tag is a human name that can be moved to other content; a digest is the content's sha256 and changes if the content does. `app@sha256:…` always means the same bytes. |
-| **OCI / OCI artifact** | OCI is the open standard for image format and registry protocol. An OCI artifact is anything stored in a registry under that standard: images, Helm charts, SBOMs, signatures. Offline, one registry holds everything. |
-| **Helm / Helm chart** | The Kubernetes package manager. A chart is templates plus default parameters; `helm install/upgrade/rollback` manage the release. |
-| **values.yaml** | The chart's parameter file. One per customer or platform; change this, not the templates. |
-| **CCE** | Huawei Cloud Container Engine, a managed Kubernetes service. The provider runs the control plane; nodes sit in your VPC. |
-| **K3s** | A lightweight Kubernetes distribution in a single binary, with official air-gap install bundles; suited to edge and few-machine sites. |
-| **containerd / ctr** | The component that actually runs containers on a node; `ctr` is its CLI. `k3s ctr images import` loads a tar into the node. |
-| **registries.yaml** | K3s's registry config; maps a public registry name to an internal one without touching the chart. |
-| **Embedded Registry Mirror** | A built-in K3s feature (based on Spegel) that lets nodes share the images they already have, without a separate registry. |
-| **Image mirroring** | Copying images between registries, usually with a name rewrite. Tools: `skopeo copy`, `oras`, Harbor replication rules. |
-| **Offline bundle** | Everything one delivery needs: images, chart, rendered values, smoke test, checksums, instructions. |
-| **CI/CD pipeline** | Automated build, test and release. Offline, the build-side pipeline ends at "produce the bundle". |
-| **GitOps** | Declaring the desired cluster state in git and letting an in-cluster tool keep converging to it. A pull model. |
-| **Argo CD / Flux** | The two mainstream GitOps tools; both deploy Helm charts directly. |
-| **Operator / CRD** | An Operator is a controller in the cluster that manages a kind of app; a CRD is the custom resource type it defines. Operators pull extra images at runtime, and CRD upgrades need separate handling. |
-| **SBOM** | Software bill of materials: which components and versions an image contains. Security teams use it to find vulnerabilities. Tool: syft. |
-| **Image signing** | Signing an image digest with a private key so the site can verify with the public key that it came from you unchanged. Tool: cosign. Offline, use a local key pair, not the public transparency log. |
-| **Checksum** | A file's sha256. The cheapest integrity check: if `sha256sum -c` fails, stop. |
+| **Air-gap / isolated network** | A network physically or logically cut off from the internet. |
+| **Data diode (光闸)** | A one-way isolation device that physically lets data flow in only one direction; common in government, power and defence networks. |
+| **Bastion (jump host)** | The machine inside the customer network used to log in and operate the cluster, with every action audited. Some customers require deployments to run there. |
+| **Container image** | A read-only package of an app and its runtime, named `registry/name:tag`, e.g. `harbor.example.internal/litellm/litellm:1.106.3`. |
+| **Image registry** | The service that stores and serves images; nodes pull from it when Pods start. |
+| **Harbor** | The most common self-hosted registry, with RBAC, vulnerability scanning, robot accounts and immutable tags. |
+| **SWR** | Huawei Cloud's container image service, commonly used with CCE. |
+| **Robot account** | A registry account for programs, scoped to push or pull only, that does not disappear when an employee leaves. |
+| **imagePullSecret** | A Kubernetes Secret with registry credentials that Pods reference to pull images; per namespace. |
+| **Tag vs digest** | A tag is a human name that can be moved; a digest is the content's sha256 and changes if the content does. |
+| **docker-archive** | The tar format `docker save` produces; both `skopeo` and `ctr` read it. |
+| **containerd / ctr** | The component that actually runs containers on a node, and its CLI; Kubernetes images live in the `k8s.io` namespace. |
+| **Image GC** | The kubelet deleting unused images under disk pressure, controlled by `imageGCHighThresholdPercent`. |
+| **skopeo** | A tool that copies and inspects images without a Docker daemon; handy for pushing tars from a laptop. |
+| **Helm / chart** | The Kubernetes package manager; a chart is templates plus defaults, `helm upgrade --install` installs or upgrades, `helm rollback` rolls back. |
+| **Values file** | The chart's parameters. Here split into shared `values-base.yaml` and one `values-site.yaml` per customer. |
+| **Helm hook** | A task a chart runs automatically before or after install and upgrade; LiteLLM's migration Job is one. |
+| **Delivery directory** | Everything one deployment needs: images, chart, values, tools, scripts, checksums, instructions. |
+| **GitOps** | Declaring the desired cluster state in git and letting an in-cluster tool keep converging to it. |
+| **Argo CD** | The mainstream GitOps tool; deploys Helm charts directly. |
+| **SBOM** | Software bill of materials: which components and versions an image contains; security teams use it to find vulnerabilities. |
+| **Image signing** | Signing an image digest with a private key so the site can verify origin and integrity with the public key; tool: cosign. |
+| **Checksum** | A file's sha256. If `sha256sum -c` fails, stop. |
 | **Zarf / Hauler** | Two open-source air-gap delivery tools. Zarf packages, hosts and deploys; Hauler only collects and moves. |
-| **Xinchuang (信创)** | China's domestic hardware and software substitution: typically arm64 CPUs (Kunpeng, Phytium) and Kylin or UOS operating systems. For deployment it means multi-arch images. |
+| **Xinchuang (信创)** | China's domestic hardware and software substitution: typically arm64 CPUs (Kunpeng, Phytium) and Kylin or UOS; deployments need matching images. |
 
 ## References
 
-- The diagrams are generated with [Archify](https://github.com/tt-a1i/archify); the sources are the `*.json` files in [`diagrams/`](diagrams/). Edit the JSON, then re-run `archify finalize` and `export-svg` to regenerate the SVGs.
-
-- [K3s: Embedded Registry Mirror](https://docs.k3s.io/installation/registry-mirror)
-- [Helm: Use OCI-based registries](https://helm.sh/docs/topics/registries)
+- The diagrams are generated with [Archify](https://github.com/tt-a1i/archify); the sources are the
+  `*.json` files in [`diagrams/`](diagrams/). Edit the JSON, then re-run `archify finalize` and
+  `export-svg` to regenerate the SVGs.
+- [The LiteLLM internal HA gateway deployment project](https://github.com/damokuye-ethanhuang/huaweicloud-ha-litellm-deploy)
+- [Kubernetes: Garbage collection of unused containers and images](https://kubernetes.io/docs/concepts/architecture/garbage-collection/)
+- [Helm: Chart Hooks](https://helm.sh/docs/topics/charts_hooks/)
 - [Zarf 1.0 release (Cloud Native Now)](https://cloudnativenow.com/uncategorized/openssf-releases-zarf-1-0-for-air-gapped-kubernetes-software-delivery/)
 - [Hauler (Rancher Government)](https://ranchergovernment.com/blog/simplifying-the-airgap-experience-with-rancher-government-hauler)
-- [The LiteLLM internal HA gateway deployment project](https://github.com/damokuye-ethanhuang/huaweicloud-ha-litellm-deploy)

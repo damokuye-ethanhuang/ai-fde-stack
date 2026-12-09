@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "离线部署全景：构建侧 → 跨越隔离 → 客户侧",
+    "title": "以部署 LiteLLM 为例：事前准备 → 工程师电脑接入客户内网 → 推镜像并安装",
     "output": "overview.zh.html",
     "locale": "zh-CN",
     "quality_profile": "showcase"
@@ -12,14 +12,14 @@
     "cellW": 180,
     "cellH": 62,
     "gapX": 80,
-    "gapY": 70
+    "gapY": 80
   },
   "components": [
     {
-      "id": "ci",
-      "type": "backend",
-      "label": "CI 流水线",
-      "sublabel": "构建 · 扫描 · SBOM · 签名",
+      "id": "reg1",
+      "type": "database",
+      "label": "公司制品仓库",
+      "sublabel": "LiteLLM 镜像 + chart",
       "row": 0,
       "col": 0,
       "size": [
@@ -28,47 +28,11 @@
       ]
     },
     {
-      "id": "reg1",
-      "type": "database",
-      "label": "公司镜像仓库",
-      "sublabel": "镜像 + chart",
-      "row": 0,
-      "col": 1,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "pkg",
+      "id": "dir",
       "type": "backend",
-      "label": "离线包",
-      "sublabel": "镜像 · chart · values · 校验和",
+      "label": "交付目录",
+      "sublabel": "镜像 · chart · values · 脚本",
       "row": 0,
-      "col": 2,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "media",
-      "type": "external",
-      "label": "介质 / 光闸",
-      "sublabel": "U 盘 · 摆渡机 · 单向传输",
-      "row": 1,
-      "col": 2,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "scan",
-      "type": "security",
-      "label": "客户安全检查",
-      "sublabel": "杀毒 · sha256 · 审批",
-      "row": 1,
       "col": 1,
       "size": [
         180,
@@ -76,11 +40,11 @@
       ]
     },
     {
-      "id": "bastion",
-      "type": "security",
-      "label": "跳板机",
-      "sublabel": "kubectl · helm · skopeo",
-      "row": 2,
+      "id": "laptop",
+      "type": "frontend",
+      "label": "工程师电脑",
+      "sublabel": "已接入客户网络",
+      "row": 1,
       "col": 1,
       "size": [
         180,
@@ -91,8 +55,8 @@
       "id": "reg2",
       "type": "database",
       "label": "内网镜像仓库",
-      "sublabel": "SWR / Harbor",
-      "row": 2,
+      "sublabel": "Harbor / SWR",
+      "row": 1,
       "col": 2,
       "size": [
         180,
@@ -102,10 +66,34 @@
     {
       "id": "k8s",
       "type": "cloud",
-      "label": "CCE / K8s 集群",
-      "sublabel": "小规模现场：K3s",
-      "row": 3,
+      "label": "K8s 集群",
+      "sublabel": "LiteLLM Pod × 3",
+      "row": 2,
       "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL · Redis",
+      "sublabel": "客户提供",
+      "row": 2,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "模型服务",
+      "sublabel": "内网推理端点",
+      "row": 2,
+      "col": 2,
       "size": [
         180,
         62
@@ -115,69 +103,45 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "① 构建侧（有网）",
+      "label": "公司网络：事前准备",
       "wraps": [
-        "ci",
         "reg1",
-        "pkg"
+        "dir"
       ]
     },
     {
       "kind": "security-group",
-      "label": "② 跨越隔离（人工 / 单向）",
+      "label": "客户内网：不能访问互联网",
       "wraps": [
-        "media",
-        "scan"
-      ]
-    },
-    {
-      "kind": "region",
-      "label": "③ 客户内网（无外网）",
-      "wraps": [
-        "bastion",
+        "laptop",
         "reg2",
-        "k8s"
+        "k8s",
+        "db",
+        "model"
       ]
     }
   ],
   "connections": [
     {
-      "from": "ci",
-      "to": "reg1",
-      "label": "推送制品"
-    },
-    {
       "from": "reg1",
-      "to": "pkg",
-      "label": "打包"
+      "to": "dir",
+      "label": "打包 + 自检"
     },
     {
-      "from": "pkg",
-      "to": "media",
-      "label": "拷出",
+      "from": "dir",
+      "to": "laptop",
+      "label": "带入现场",
       "variant": "emphasis"
     },
     {
-      "from": "media",
-      "to": "scan",
-      "label": "送检",
-      "variant": "security"
-    },
-    {
-      "from": "scan",
-      "to": "bastion",
-      "label": "放行",
-      "variant": "emphasis"
-    },
-    {
-      "from": "bastion",
+      "from": "laptop",
       "to": "reg2",
       "label": "推镜像"
     },
     {
-      "from": "bastion",
+      "from": "laptop",
       "to": "k8s",
-      "label": "安装 / 升级",
+      "label": "helm 安装",
       "variant": "emphasis"
     },
     {
@@ -185,6 +149,16 @@
       "to": "reg2",
       "label": "拉镜像",
       "variant": "dashed"
+    },
+    {
+      "from": "k8s",
+      "to": "db",
+      "label": "读写"
+    },
+    {
+      "from": "k8s",
+      "to": "model",
+      "label": "转发请求"
     }
   ]
 }

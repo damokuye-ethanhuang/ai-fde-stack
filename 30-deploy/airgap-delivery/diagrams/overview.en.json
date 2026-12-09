@@ -2,88 +2,52 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Offline deployment: build side → crossing the gap → customer side",
+    "title": "Deploying LiteLLM: prepare → laptop joins the customer network → push and install",
     "output": "overview.en.html",
     "locale": "en",
     "quality_profile": "showcase"
   },
   "layout": {
     "mode": "grid",
-    "cellW": 180,
+    "cellW": 200,
     "cellH": 62,
-    "gapX": 80,
-    "gapY": 70
+    "gapX": 130,
+    "gapY": 80
   },
   "components": [
     {
-      "id": "ci",
-      "type": "backend",
-      "label": "CI pipeline",
-      "sublabel": "build · scan · SBOM · sign",
+      "id": "reg1",
+      "type": "database",
+      "label": "Company artifact registry",
+      "sublabel": "LiteLLM image + chart",
       "row": 0,
       "col": 0,
       "size": [
-        180,
+        200,
         62
       ]
     },
     {
-      "id": "reg1",
-      "type": "database",
-      "label": "Company registry",
-      "sublabel": "images + charts",
-      "row": 0,
-      "col": 1,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "pkg",
+      "id": "dir",
       "type": "backend",
-      "label": "Offline bundle",
-      "sublabel": "images · chart · values · checksums",
+      "label": "Delivery directory",
+      "sublabel": "images · chart · values · scripts",
       "row": 0,
-      "col": 2,
+      "col": 1,
       "size": [
-        180,
+        200,
         62
       ]
     },
     {
-      "id": "media",
-      "type": "external",
-      "label": "Media / data diode",
-      "sublabel": "USB · transfer host · one-way",
-      "row": 1,
-      "col": 2,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "scan",
-      "type": "security",
-      "label": "Customer security check",
-      "sublabel": "AV · sha256 · approval",
+      "id": "laptop",
+      "type": "frontend",
+      "label": "Engineer's laptop",
+      "sublabel": "joined the customer network",
       "row": 1,
       "col": 1,
       "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "bastion",
-      "type": "security",
-      "label": "Bastion",
-      "sublabel": "kubectl · helm · skopeo",
-      "row": 2,
-      "col": 1,
-      "size": [
-        180,
+        200,
         62
       ]
     },
@@ -91,23 +55,47 @@
       "id": "reg2",
       "type": "database",
       "label": "Internal registry",
-      "sublabel": "SWR / Harbor",
-      "row": 2,
+      "sublabel": "Harbor / SWR",
+      "row": 1,
       "col": 2,
       "size": [
-        180,
+        200,
         62
       ]
     },
     {
       "id": "k8s",
       "type": "cloud",
-      "label": "CCE / K8s cluster",
-      "sublabel": "small sites: K3s",
-      "row": 3,
+      "label": "K8s cluster",
+      "sublabel": "LiteLLM Pods × 3",
+      "row": 2,
       "col": 1,
       "size": [
-        180,
+        200,
+        62
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL · Redis",
+      "sublabel": "customer-provided",
+      "row": 2,
+      "col": 0,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model service",
+      "sublabel": "internal inference endpoint",
+      "row": 2,
+      "col": 2,
+      "size": [
+        200,
         62
       ]
     }
@@ -115,69 +103,45 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "① Build side (online)",
+      "label": "Company network: preparation",
       "wraps": [
-        "ci",
         "reg1",
-        "pkg"
+        "dir"
       ]
     },
     {
       "kind": "security-group",
-      "label": "② Crossing the gap (manual / one-way)",
+      "label": "Customer network: no internet access",
       "wraps": [
-        "media",
-        "scan"
-      ]
-    },
-    {
-      "kind": "region",
-      "label": "③ Customer network (no internet)",
-      "wraps": [
-        "bastion",
+        "laptop",
         "reg2",
-        "k8s"
+        "k8s",
+        "db",
+        "model"
       ]
     }
   ],
   "connections": [
     {
-      "from": "ci",
-      "to": "reg1",
-      "label": "push artifacts"
-    },
-    {
       "from": "reg1",
-      "to": "pkg",
-      "label": "bundle"
+      "to": "dir",
+      "label": "package + check"
     },
     {
-      "from": "pkg",
-      "to": "media",
-      "label": "copy out",
+      "from": "dir",
+      "to": "laptop",
+      "label": "bring on site",
       "variant": "emphasis"
     },
     {
-      "from": "media",
-      "to": "scan",
-      "label": "inspect",
-      "variant": "security"
-    },
-    {
-      "from": "scan",
-      "to": "bastion",
-      "label": "release",
-      "variant": "emphasis"
-    },
-    {
-      "from": "bastion",
+      "from": "laptop",
       "to": "reg2",
       "label": "push images"
     },
     {
-      "from": "bastion",
+      "from": "laptop",
       "to": "k8s",
-      "label": "install / upgrade",
+      "label": "helm install",
       "variant": "emphasis"
     },
     {
@@ -185,6 +149,16 @@
       "to": "reg2",
       "label": "pull images",
       "variant": "dashed"
+    },
+    {
+      "from": "k8s",
+      "to": "db",
+      "label": "read / write"
+    },
+    {
+      "from": "k8s",
+      "to": "model",
+      "label": "forward requests"
     }
   ]
 }

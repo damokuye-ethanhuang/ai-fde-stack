@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "交付目录：一次部署 LiteLLM 需要的全部物料",
+    "output": "bundle.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "direction": "right"
+  },
+  "nodes": [
+    {
+      "id": "root",
+      "label": "litellm-delivery-1.106.3/",
+      "sublabel": "交付目录"
+    },
+    {
+      "id": "readme",
+      "label": "README.md",
+      "sublabel": "现场步骤",
+      "parent": "root"
+    },
+    {
+      "id": "imgtxt",
+      "label": "images.txt",
+      "sublabel": "镜像清单 + digest",
+      "parent": "root"
+    },
+    {
+      "id": "sums",
+      "label": "SHA256SUMS",
+      "sublabel": "校验和",
+      "parent": "root"
+    },
+    {
+      "id": "images",
+      "label": "images/",
+      "sublabel": "镜像 tar",
+      "parent": "root"
+    },
+    {
+      "id": "tar",
+      "label": "litellm-1.106.3.tar",
+      "sublabel": "docker-archive",
+      "parent": "images"
+    },
+    {
+      "id": "charts",
+      "label": "charts/",
+      "sublabel": "chart 包",
+      "parent": "root"
+    },
+    {
+      "id": "tgz",
+      "label": "litellm-0.1.0.tgz",
+      "sublabel": "helm package",
+      "parent": "charts"
+    },
+    {
+      "id": "values",
+      "label": "values/",
+      "sublabel": "参数",
+      "parent": "root"
+    },
+    {
+      "id": "vbase",
+      "label": "values-base.yaml",
+      "sublabel": "通用默认值",
+      "parent": "values"
+    },
+    {
+      "id": "vsite",
+      "label": "values-site.yaml",
+      "sublabel": "本客户，不含密码",
+      "parent": "values"
+    },
+    {
+      "id": "tools",
+      "label": "tools/",
+      "sublabel": "helm · kubectl · skopeo",
+      "parent": "root"
+    },
+    {
+      "id": "certs",
+      "label": "certs/",
+      "sublabel": "客户仓库 CA",
+      "parent": "root"
+    },
+    {
+      "id": "scripts",
+      "label": "scripts/",
+      "sublabel": "按编号执行",
+      "parent": "root"
+    },
+    {
+      "id": "s00",
+      "label": "00-preflight.sh",
+      "sublabel": "校验与连通性",
+      "parent": "scripts"
+    },
+    {
+      "id": "s10",
+      "label": "10-push-images.sh",
+      "sublabel": "推镜像，核对 digest",
+      "parent": "scripts"
+    },
+    {
+      "id": "s20",
+      "label": "20-create-secrets.sh",
+      "sublabel": "现场输入密码",
+      "parent": "scripts"
+    },
+    {
+      "id": "s30",
+      "label": "30-install.sh",
+      "sublabel": "helm upgrade --install",
+      "parent": "scripts"
+    },
+    {
+      "id": "s40",
+      "label": "40-verify.sh",
+      "sublabel": "冒烟测试",
+      "parent": "scripts"
+    },
+    {
+      "id": "s90",
+      "label": "90-rollback.sh",
+      "sublabel": "helm rollback",
+      "parent": "scripts"
+    }
+  ]
+}

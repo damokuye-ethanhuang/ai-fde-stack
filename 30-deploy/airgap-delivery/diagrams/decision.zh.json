@@ -22,8 +22,8 @@
       "id": "q0",
       "type": "security",
       "icon": "decision",
-      "label": "客户给的是什么？",
-      "sublabel": "K8s 集群 还是 几台裸机",
+      "label": "内网有镜像仓库？",
+      "sublabel": "Harbor / SWR",
       "row": 0,
       "col": 0,
       "size": [
@@ -35,8 +35,8 @@
       "id": "q2",
       "type": "security",
       "icon": "decision",
-      "label": "一年升级 ≤ 4 次？",
-      "sublabel": "裸机 ≤ 3 台",
+      "label": "要长期运行？",
+      "sublabel": "不只是 POC",
       "row": 1,
       "col": 0,
       "size": [
@@ -49,7 +49,7 @@
       "type": "backend",
       "icon": "success",
       "label": "方案一",
-      "sublabel": "K3s + 节点导入",
+      "sublabel": "逐节点导入，仅限 POC",
       "row": 2,
       "col": 0,
       "size": [
@@ -58,11 +58,11 @@
       ]
     },
     {
-      "id": "t2a",
+      "id": "t2c",
       "type": "backend",
       "icon": "success",
-      "label": "方案二（K3s）",
-      "sublabel": "随包带 registry / Hauler",
+      "label": "方案二",
+      "sublabel": "用 Zarf / Hauler 带仓库",
       "row": 1,
       "col": 1,
       "size": [
@@ -75,7 +75,7 @@
       "type": "security",
       "icon": "decision",
       "label": "必须走客户平台？",
-      "sublabel": "统一 CI/CD 规定",
+      "sublabel": "统一发布规定",
       "row": 1,
       "col": 2,
       "size": [
@@ -97,51 +97,12 @@
       ]
     },
     {
-      "id": "q1",
-      "type": "security",
-      "icon": "decision",
-      "label": "内网有镜像仓库？",
-      "sublabel": "SWR / Harbor",
-      "row": 2,
-      "col": 2,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "t2c",
-      "type": "backend",
-      "icon": "success",
-      "label": "方案二",
-      "sublabel": "先开仓库，或 Zarf 自带",
-      "row": 2,
-      "col": 3,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
       "id": "q3",
       "type": "security",
       "icon": "decision",
       "label": "环境多且有平台团队？",
       "sublabel": "升级频繁",
-      "row": 3,
-      "col": 2,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "t2b",
-      "type": "backend",
-      "icon": "success",
-      "label": "方案二（推荐）",
-      "sublabel": "跳板机 + 离线包 + Helm",
-      "row": 4,
+      "row": 2,
       "col": 2,
       "size": [
         180,
@@ -154,8 +115,21 @@
       "icon": "success",
       "label": "方案三",
       "sublabel": "内网 GitOps",
-      "row": 3,
+      "row": 2,
       "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "t2b",
+      "type": "backend",
+      "icon": "success",
+      "label": "方案二（推荐）",
+      "sublabel": "内网仓库 + Helm",
+      "row": 3,
+      "col": 2,
       "size": [
         180,
         62
@@ -166,22 +140,22 @@
     {
       "from": "q0",
       "to": "q2",
-      "label": "几台裸机"
+      "label": "没有"
     },
     {
       "from": "q0",
       "to": "q4",
-      "label": "K8s 集群"
+      "label": "有"
     },
     {
       "from": "q2",
       "to": "t1",
-      "label": "是"
+      "label": "否"
     },
     {
       "from": "q2",
-      "to": "t2a",
-      "label": "否"
+      "to": "t2c",
+      "label": "是"
     },
     {
       "from": "q4",
@@ -190,18 +164,8 @@
     },
     {
       "from": "q4",
-      "to": "q1",
-      "label": "否"
-    },
-    {
-      "from": "q1",
-      "to": "t2c",
-      "label": "没有"
-    },
-    {
-      "from": "q1",
       "to": "q3",
-      "label": "有"
+      "label": "否"
     },
     {
       "from": "q3",

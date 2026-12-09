@@ -18,32 +18,7 @@
 2. **放在哪**：进来以后存在客户内网的**镜像仓库**（SWR / Harbor），还是直接导进每台节点。
 3. **怎么装、怎么升级**：谁来执行安装，用什么工具，怎么回滚。
 
-```mermaid
-flowchart LR
-  subgraph A["① 构建侧（有网）"]
-    direction TB
-    SRC["代码仓库"] --> CI["CI 流水线<br/>构建 · 扫描 · SBOM · 签名"]
-    CI --> REG1[("公司镜像仓库<br/>镜像 + chart")]
-    REG1 --> PKG["离线包<br/>镜像 tar + chart + values<br/>+ 冒烟脚本 + 校验和"]
-  end
-  subgraph B["② 跨越隔离（人工 / 单向）"]
-    direction TB
-    MEDIA["U 盘 / 移动硬盘<br/>摆渡机 / 光闸"]
-    SCAN["客户安全检查<br/>杀毒 · 校验 · 审批"]
-    MEDIA --> SCAN
-  end
-  subgraph C["③ 客户侧（无外网）"]
-    direction TB
-    BAST["跳板机<br/>kubectl · helm · skopeo"]
-    REG2[("内网镜像仓库<br/>SWR / Harbor")]
-    K8S["CCE / K8s 集群<br/>（小规模：K3s）"]
-    BAST -->|"推镜像"| REG2
-    BAST -->|"安装 / 升级"| K8S
-    K8S -. "拉镜像（imagePullSecret）" .-> REG2
-  end
-  PKG --> MEDIA
-  SCAN --> BAST
-```
+![离线部署全景：构建侧、跨越隔离、客户侧三段](diagrams/overview.zh.svg)
 
 两条贯穿所有方案的结论：
 
@@ -77,21 +52,7 @@ flowchart LR
 客户内网有一个镜像仓库（同一私有云里的 **SWR**，或客户的 **Harbor**），还有一台**跳板机**。
 离线包先拷到跳板机，镜像推进内网仓库，再从跳板机执行 `helm upgrade --install`，集群节点从内网仓库拉镜像。
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant E as 交付工程师
-  participant J as 跳板机（客户内网）
-  participant R as 内网仓库（SWR / Harbor）
-  participant K as CCE / K8s 集群
-  E->>J: 拷入离线包，sha256sum -c 校验
-  J->>R: 镜像 tar 推进仓库，并核对 digest 一致
-  J->>J: 对账：chart 渲染出的镜像清单 ⊆ 仓库里已有的镜像
-  J->>K: 建命名空间和拉取凭据（imagePullSecret）
-  J->>K: helm upgrade --install -f values-cce.yaml
-  K->>R: 各节点按需拉镜像
-  J->>K: 冒烟测试：从客户网络内部调用业务接口
-```
+![方案二的部署时序：镜像入库、安装、验证](diagrams/seq.zh.svg)
 
 LiteLLM 工程已经把这套流程脚本化了，几处做法值得照搬：
 
@@ -128,15 +89,7 @@ LiteLLM 工程已经把这套流程脚本化了，几处做法值得照搬：
 客户内网有 git 服务（Gitea / GitLab）和 **Argo CD** 或 Flux。交付时，镜像推进内网仓库，chart 和各环境的
 values 提交到内网 git；Argo CD 发现 git 里的期望状态变了，自动把集群拉齐，并持续检测漂移。
 
-```mermaid
-flowchart LR
-  PKG["离线包<br/>（已过网闸）"] --> R[("内网仓库<br/>SWR / Harbor")]
-  PKG --> G[("内网 Git<br/>chart + 每个环境的 values")]
-  G -->|"监听变更"| ARGO["Argo CD"]
-  ARGO -->|"渲染 Helm 并应用"| K8S["CCE / K8s 集群"]
-  K8S -. 拉镜像 .-> R
-  ARGO -->|"漂移检测：集群和 git 不一致就告警"| OPS["客户运维"]
-```
+![方案三：客户内网里的 GitOps](diagrams/gitops.zh.svg)
 
 它是在方案二之上加了一层：仓库还是那个仓库，Argo CD 内部通常也还是用 Helm 渲染，替代的是"人去跳板机上敲命令"。
 
@@ -185,20 +138,7 @@ flowchart LR
 
 其他方案只在条件明确时选：只有两三台机器做 POC，用方案一；客户有平台团队且环境多，用方案三；客户规定必须走他们的平台，用方案四。
 
-```mermaid
-flowchart TD
-  Q0{"客户给的是 K8s 集群<br/>（CCE / 自建），还是几台裸机？"}
-  Q0 -->|"几台裸机，≤ 3 台"| Q2{"一年升级 ≤ 4 次？"}
-  Q2 -->|是| T1["方案一：装 K3s + 节点导入<br/>开启内置镜像共享"]
-  Q2 -->|否| T2a["方案二：K3s + 随包带仓库<br/>（registry / Hauler / Zarf）"]
-  Q0 -->|K8s 集群| Q4{"客户规定必须走<br/>自己的 CI/CD 平台？"}
-  Q4 -->|是| T4["方案四：交付镜像 + chart，<br/>接入客户流水线"]
-  Q4 -->|否| Q1{"内网有镜像仓库吗？<br/>（SWR / Harbor）"}
-  Q1 -->|没有| T2c["方案二：让客户开仓库，<br/>或用 Zarf 在集群里起一个"]
-  Q1 -->|有| Q3{"环境多、升级频繁，<br/>且客户有平台团队？"}
-  Q3 -->|否| T2b["方案二（推荐）：<br/>跳板机 + 离线包 + Helm"]
-  Q3 -->|是| T3["方案三：内网 GitOps"]
-```
+![选型决策：按客户已有的条件选方案](diagrams/decision.zh.svg)
 
 一条经验：**按客户已经有什么选，不按你想用什么选。** 在只有两台服务器的客户那里推 Argo CD，交付完你就成了它唯一的运维。
 
@@ -317,6 +257,8 @@ comm -23 want.txt packed.txt
 | **信创** | 国产化软硬件替代，常见 arm64 的 CPU（鲲鹏、飞腾）和麒麟、统信等操作系统。对部署的直接影响是要多架构镜像。 |
 
 ## 参考
+
+- 文中的图用 [Archify](https://github.com/tt-a1i/archify) 生成，源文件是 [`diagrams/`](diagrams/) 下的 `*.json`；改图时改 JSON，再用 `archify finalize` 和 `export-svg` 重新导出 SVG。
 
 - [K3s：Embedded Registry Mirror](https://docs.k3s.io/installation/registry-mirror)
 - [Helm：Use OCI-based registries](https://helm.sh/docs/topics/registries)

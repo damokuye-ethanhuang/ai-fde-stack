@@ -22,32 +22,7 @@ Whichever option you pick, it answers the same three questions:
 2. **Where they live**: in an internal **image registry** (SWR / Harbor), or imported onto every node.
 3. **Install and upgrade**: who runs the install, with what tool, and how it rolls back.
 
-```mermaid
-flowchart LR
-  subgraph A["① Build side (online)"]
-    direction TB
-    SRC["Source repo"] --> CI["CI pipeline<br/>build · scan · SBOM · sign"]
-    CI --> REG1[("Company registry<br/>images + charts")]
-    REG1 --> PKG["Offline bundle<br/>image tars + chart + values<br/>+ smoke test + checksums"]
-  end
-  subgraph B["② Crossing the gap (manual / one-way)"]
-    direction TB
-    MEDIA["USB disk<br/>transfer host / data diode"]
-    SCAN["Customer security check<br/>AV · checksum · approval"]
-    MEDIA --> SCAN
-  end
-  subgraph C["③ Customer side (no internet)"]
-    direction TB
-    BAST["Bastion<br/>kubectl · helm · skopeo"]
-    REG2[("Internal registry<br/>SWR / Harbor")]
-    K8S["CCE / K8s cluster<br/>(small sites: K3s)"]
-    BAST -->|"push images"| REG2
-    BAST -->|"install / upgrade"| K8S
-    K8S -. "pull (imagePullSecret)" .-> REG2
-  end
-  PKG --> MEDIA
-  SCAN --> BAST
-```
+![Offline deployment in three segments: build side, crossing the gap, customer side](diagrams/overview.en.svg)
 
 Two conclusions hold for every option:
 
@@ -85,21 +60,7 @@ The customer network has an image registry (**SWR** in the same private cloud, o
 **Harbor**) and a **bastion**. The bundle is copied to the bastion, images are pushed into the
 registry, `helm upgrade --install` runs from the bastion, and nodes pull from the registry.
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant E as Delivery engineer
-  participant J as Bastion (customer network)
-  participant R as Internal registry (SWR / Harbor)
-  participant K as CCE / K8s cluster
-  E->>J: Copy bundle in, sha256sum -c
-  J->>R: Push image tars, confirm digests match
-  J->>J: Reconcile: images the chart renders ⊆ images in the registry
-  J->>K: Create namespace and pull credential (imagePullSecret)
-  J->>K: helm upgrade --install -f values-cce.yaml
-  K->>R: Nodes pull images on demand
-  J->>K: Smoke test: call the service from inside the customer network
-```
+![Option 2 step by step: images in, install, verify](diagrams/seq.en.svg)
 
 The LiteLLM project already scripts this flow. Several pieces are worth copying:
 
@@ -143,15 +104,7 @@ The customer runs a git server (Gitea / GitLab) and **Argo CD** or Flux. Deliver
 the internal registry and commits the chart and per-environment values to internal git; Argo CD sees
 the desired state change, converges the cluster, and keeps watching for drift.
 
-```mermaid
-flowchart LR
-  PKG["Offline bundle<br/>(across the gap)"] --> R[("Internal registry<br/>SWR / Harbor")]
-  PKG --> G[("Internal git<br/>chart + values per environment")]
-  G -->|"watch"| ARGO["Argo CD"]
-  ARGO -->|"render Helm, apply"| K8S["CCE / K8s cluster"]
-  K8S -. "pull" .-> R
-  ARGO -->|"drift: cluster ≠ git, alert"| OPS["Customer operators"]
-```
+![Option 3: GitOps inside the customer network](diagrams/gitops.en.svg)
 
 It is a layer on top of option 2: same registry, and Argo CD usually still renders with Helm. What it
 replaces is a person typing commands on the bastion.
@@ -207,20 +160,7 @@ Pick another option only when the conditions are clear: option 1 for a two- or t
 option 3 when the customer has a platform team and many environments; option 4 when the customer
 requires their platform.
 
-```mermaid
-flowchart TD
-  Q0{"Does the customer give you<br/>a K8s cluster (CCE / self-built)<br/>or a few bare machines?"}
-  Q0 -->|"≤ 3 bare machines"| Q2{"≤ 4 upgrades a year?"}
-  Q2 -->|yes| T1["Option 1: K3s + import on nodes<br/>enable the embedded registry mirror"]
-  Q2 -->|no| T2a["Option 2: K3s + a registry in the bundle<br/>(registry / Hauler / Zarf)"]
-  Q0 -->|K8s cluster| Q4{"Must everything go through<br/>the customer's CI/CD platform?"}
-  Q4 -->|yes| T4["Option 4: deliver images + chart<br/>into their pipeline"]
-  Q4 -->|no| Q1{"Is there an internal registry?<br/>(SWR / Harbor)"}
-  Q1 -->|no| T2c["Option 2: ask the customer to enable one,<br/>or let Zarf run one in the cluster"]
-  Q1 -->|yes| Q3{"Many environments, frequent upgrades,<br/>and a customer platform team?"}
-  Q3 -->|no| T2b["Option 2 (recommended):<br/>bastion + bundle + Helm"]
-  Q3 -->|yes| T3["Option 3: in-network GitOps"]
-```
+![Choosing an option by what the customer already has](diagrams/decision.en.svg)
 
 Rule of thumb: **choose by what the customer already has, not by what you would like to use.** Bring
 Argo CD to a customer with two servers and you become its only operator.
@@ -350,6 +290,8 @@ Next:
 | **Xinchuang (信创)** | China's domestic hardware and software substitution: typically arm64 CPUs (Kunpeng, Phytium) and Kylin or UOS operating systems. For deployment it means multi-arch images. |
 
 ## References
+
+- The diagrams are generated with [Archify](https://github.com/tt-a1i/archify); the sources are the `*.json` files in [`diagrams/`](diagrams/). Edit the JSON, then re-run `archify finalize` and `export-svg` to regenerate the SVGs.
 
 - [K3s: Embedded Registry Mirror](https://docs.k3s.io/installation/registry-mirror)
 - [Helm: Use OCI-based registries](https://helm.sh/docs/topics/registries)

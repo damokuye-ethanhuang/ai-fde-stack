@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Option 3: GitOps inside the customer network",
+    "output": "gitops.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 90,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "pkg",
+      "type": "external",
+      "label": "Offline bundle",
+      "sublabel": "across the gap",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "Internal registry",
+      "sublabel": "SWR / Harbor",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "git",
+      "type": "database",
+      "label": "Internal git",
+      "sublabel": "chart + values per env",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "argo",
+      "type": "backend",
+      "label": "Argo CD",
+      "sublabel": "renders Helm · drift detection",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "CCE / K8s cluster",
+      "sublabel": "several environments",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ops",
+      "type": "security",
+      "label": "Customer operators",
+      "sublabel": "alerts and approvals",
+      "row": 2,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Customer network (no internet)",
+      "wraps": [
+        "reg",
+        "git",
+        "argo",
+        "k8s",
+        "ops"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "pkg",
+      "to": "reg",
+      "label": "push images"
+    },
+    {
+      "from": "pkg",
+      "to": "git",
+      "label": "commit config",
+      "variant": "emphasis"
+    },
+    {
+      "from": "git",
+      "to": "argo",
+      "label": "watch"
+    },
+    {
+      "from": "argo",
+      "to": "k8s",
+      "label": "sync",
+      "variant": "emphasis"
+    },
+    {
+      "from": "k8s",
+      "to": "reg",
+      "label": "pull images",
+      "variant": "dashed"
+    },
+    {
+      "from": "argo",
+      "to": "ops",
+      "label": "drift alert",
+      "variant": "security"
+    }
+  ]
+}

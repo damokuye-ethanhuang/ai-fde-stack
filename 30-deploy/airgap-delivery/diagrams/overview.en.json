@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Offline deployment: build side → crossing the gap → customer side",
+    "output": "overview.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 80,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "ci",
+      "type": "backend",
+      "label": "CI pipeline",
+      "sublabel": "build · scan · SBOM · sign",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg1",
+      "type": "database",
+      "label": "Company registry",
+      "sublabel": "images + charts",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "pkg",
+      "type": "backend",
+      "label": "Offline bundle",
+      "sublabel": "images · chart · values · checksums",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "media",
+      "type": "external",
+      "label": "Media / data diode",
+      "sublabel": "USB · transfer host · one-way",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "scan",
+      "type": "security",
+      "label": "Customer security check",
+      "sublabel": "AV · sha256 · approval",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "bastion",
+      "type": "security",
+      "label": "Bastion",
+      "sublabel": "kubectl · helm · skopeo",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg2",
+      "type": "database",
+      "label": "Internal registry",
+      "sublabel": "SWR / Harbor",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "CCE / K8s cluster",
+      "sublabel": "small sites: K3s",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "① Build side (online)",
+      "wraps": [
+        "ci",
+        "reg1",
+        "pkg"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "② Crossing the gap (manual / one-way)",
+      "wraps": [
+        "media",
+        "scan"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "③ Customer network (no internet)",
+      "wraps": [
+        "bastion",
+        "reg2",
+        "k8s"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "ci",
+      "to": "reg1",
+      "label": "push artifacts"
+    },
+    {
+      "from": "reg1",
+      "to": "pkg",
+      "label": "bundle"
+    },
+    {
+      "from": "pkg",
+      "to": "media",
+      "label": "copy out",
+      "variant": "emphasis"
+    },
+    {
+      "from": "media",
+      "to": "scan",
+      "label": "inspect",
+      "variant": "security"
+    },
+    {
+      "from": "scan",
+      "to": "bastion",
+      "label": "release",
+      "variant": "emphasis"
+    },
+    {
+      "from": "bastion",
+      "to": "reg2",
+      "label": "push images"
+    },
+    {
+      "from": "bastion",
+      "to": "k8s",
+      "label": "install / upgrade",
+      "variant": "emphasis"
+    },
+    {
+      "from": "k8s",
+      "to": "reg2",
+      "label": "pull images",
+      "variant": "dashed"
+    }
+  ]
+}

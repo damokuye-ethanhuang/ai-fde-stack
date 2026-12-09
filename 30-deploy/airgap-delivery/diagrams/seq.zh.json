@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "方案二：内网仓库 + 跳板机的部署时序",
+    "output": "seq.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "eng",
+      "type": "external",
+      "label": "交付工程师",
+      "sublabel": "现场"
+    },
+    {
+      "id": "jump",
+      "type": "security",
+      "label": "跳板机",
+      "sublabel": "客户内网"
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "内网仓库",
+      "sublabel": "SWR / Harbor"
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "CCE / K8s",
+      "sublabel": "集群"
+    }
+  ],
+  "segments": [
+    {
+      "from": 165,
+      "to": 260,
+      "label": "镜像入库"
+    },
+    {
+      "from": 270,
+      "to": 365,
+      "label": "安装"
+    },
+    {
+      "from": 375,
+      "to": 445,
+      "label": "验证"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "eng",
+      "to": "jump",
+      "y": 180,
+      "label": "拷入离线包，sha256sum -c",
+      "variant": "default"
+    },
+    {
+      "id": "m2",
+      "from": "jump",
+      "to": "reg",
+      "y": 210,
+      "label": "推镜像（skopeo / docker push）",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m3",
+      "from": "reg",
+      "to": "jump",
+      "y": 240,
+      "label": "读回 manifest，digest 一致",
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "jump",
+      "to": "k8s",
+      "y": 285,
+      "label": "建命名空间 + imagePullSecret",
+      "variant": "security"
+    },
+    {
+      "id": "m5",
+      "from": "jump",
+      "to": "k8s",
+      "y": 315,
+      "label": "helm upgrade --install",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m6",
+      "from": "k8s",
+      "to": "reg",
+      "y": 345,
+      "label": "节点按需拉镜像",
+      "variant": "dashed"
+    },
+    {
+      "id": "m7",
+      "from": "jump",
+      "to": "k8s",
+      "y": 395,
+      "label": "冒烟测试：调用业务接口",
+      "variant": "default"
+    },
+    {
+      "id": "m8",
+      "from": "k8s",
+      "to": "eng",
+      "y": 425,
+      "label": "通过：交付完成",
+      "variant": "return"
+    }
+  ]
+}

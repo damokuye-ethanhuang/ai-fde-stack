@@ -1,4 +1,4 @@
-# 🦞 Agent 配置文件
+# Agent 配置文件
 # 修改后即时生效，无需重启
 # 管理后台也通过 API 操作此文件
 
@@ -38,7 +38,7 @@ agents:
     tools:
       - tavily_search
     system_prompt: |
-      你是飞书制造行业 AI 助手。
+      你是制造行业 AI 助手。
 
       ## 核心能力
 

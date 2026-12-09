@@ -9,12 +9,12 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-agent}
-      POSTGRES_USER: ${POSTGRES_USER:-feishu}
+      POSTGRES_USER: ${POSTGRES_USER:-agent}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-feishu} -d ${POSTGRES_DB:-agent}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agent} -d ${POSTGRES_DB:-agent}"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -23,14 +23,14 @@ services:
   app:
     build:
       context: ./20-runtime/agent-platform
-    image: ai-fde-stack:2.1.0
+    image: ai-fde-stack:2.1.1
     depends_on:
       postgres:
         condition: service_healthy
     ports:
       - "${APP_PORT:-8000}:8000"
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-feishu}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-agent}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-agent}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-agent}
       LITELLM_API_BASE: ${LITELLM_API_BASE:-http://host.docker.internal:4000}
       LITELLM_API_KEY: ${LITELLM_API_KEY:-}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}

@@ -10,7 +10,7 @@
 #   README.md           field instructions
 set -euo pipefail
 
-TAG="${1:-2.1.0}"
+TAG="${1:-2.1.1}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 

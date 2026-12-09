@@ -59,6 +59,7 @@
 | [`30-deploy/`](30-deploy/README.zh-CN.md) | Compose、Helm、K3s、安全基线、网关指标 |
 | [`40-evals/`](40-evals/README.zh-CN.md) | 评测用例与零依赖运行器 |
 | [`50-postmortems/`](50-postmortems/README.zh-CN.md) | 故障复盘与模板 |
+| [`60-maas-platform/`](60-maas-platform/README.zh-CN.md) | MaaS 平台设计：架构、接口、发布、推理容量、治理（只有设计） |
 
 **主题不必有代码**：索引和笔记才是产品，样例只是"这些笔记在真实部署里活下来了"的证据。
 

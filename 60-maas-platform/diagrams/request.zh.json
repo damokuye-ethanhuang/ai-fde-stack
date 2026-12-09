@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "一次请求的链路：鉴权和计数都在 Redis，用量异步写入",
+    "output": "request.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "业务应用",
+      "sublabel": "应用 Key"
+    },
+    {
+      "id": "env",
+      "type": "security",
+      "label": "Envoy",
+      "sublabel": "接入层"
+    },
+    {
+      "id": "gw",
+      "type": "backend",
+      "label": "LiteLLM",
+      "sublabel": "模型网关"
+    },
+    {
+      "id": "st",
+      "type": "database",
+      "label": "Redis / PG",
+      "sublabel": "计数 · 用量"
+    },
+    {
+      "id": "vllm",
+      "type": "cloud",
+      "label": "vLLM 池",
+      "sublabel": "自建推理"
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "外部 API",
+      "sublabel": "降级目标"
+    }
+  ],
+  "segments": [
+    {
+      "from": 170,
+      "to": 236,
+      "label": "接入"
+    },
+    {
+      "from": 238,
+      "to": 304,
+      "label": "策略"
+    },
+    {
+      "from": 306,
+      "to": 406,
+      "label": "推理"
+    },
+    {
+      "from": 408,
+      "to": 474,
+      "label": "降级"
+    },
+    {
+      "from": 476,
+      "to": 510,
+      "label": "记账"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m0",
+      "from": "app",
+      "to": "env",
+      "y": 185,
+      "label": "POST /v1/chat/completions",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m1",
+      "from": "env",
+      "to": "gw",
+      "y": 219,
+      "label": "TLS · WAF · 全局限流 → 转发",
+      "variant": "default"
+    },
+    {
+      "id": "m2",
+      "from": "gw",
+      "to": "st",
+      "y": 253,
+      "label": "校验 Key、读租户策略",
+      "variant": "security"
+    },
+    {
+      "id": "m3",
+      "from": "st",
+      "to": "gw",
+      "y": 287,
+      "label": "预算 / RPM / TPM 余量",
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "gw",
+      "to": "vllm",
+      "y": 321,
+      "label": "选部署（跳过冷却中的）",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m5",
+      "from": "vllm",
+      "to": "gw",
+      "y": 355,
+      "label": "SSE 流式 token",
+      "variant": "return"
+    },
+    {
+      "id": "m6",
+      "from": "gw",
+      "to": "app",
+      "y": 389,
+      "label": "流式返回",
+      "variant": "return"
+    },
+    {
+      "id": "m7",
+      "from": "gw",
+      "to": "ext",
+      "y": 423,
+      "label": "失败：重试 → 同组 → 降级组",
+      "variant": "dashed"
+    },
+    {
+      "id": "m8",
+      "from": "ext",
+      "to": "gw",
+      "y": 457,
+      "label": "外部模型返回（仅授权租户）",
+      "variant": "return"
+    },
+    {
+      "id": "m9",
+      "from": "gw",
+      "to": "st",
+      "y": 491,
+      "label": "异步写用量（token · 成本 · 延迟）",
+      "variant": "dashed"
+    }
+  ]
+}

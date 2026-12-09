@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MaaS platform: edge → model gateway → inference; the control plane is off the request path",
+    "output": "overview.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 70,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "biz",
+      "type": "frontend",
+      "label": "Business apps",
+      "sublabel": "R&D · Mfg · Supply chain",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "env",
+      "type": "security",
+      "label": "Envoy Gateway",
+      "sublabel": "TLS · WAF · global limit",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "gw",
+      "type": "backend",
+      "label": "LiteLLM gateway",
+      "sublabel": "auth · quota · route · fallback",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL + Redis",
+      "sublabel": "keys · usage · counters",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ctl",
+      "type": "backend",
+      "label": "Control plane",
+      "sublabel": "registry · release · tenants · bills",
+      "row": 2,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "git",
+      "type": "database",
+      "label": "Git declarations",
+      "sublabel": "models · tenants · config",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ia",
+      "type": "cloud",
+      "label": "Interactive pool",
+      "sublabel": "vLLM · small batch · low TTFT",
+      "row": 3,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "sh",
+      "type": "cloud",
+      "label": "Shared / long-context",
+      "sublabel": "vLLM / SGLang",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "bt",
+      "type": "cloud",
+      "label": "Batch pool",
+      "sublabel": "large batch · pre-emptible",
+      "row": 3,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "External model APIs",
+      "sublabel": "fallback and overflow",
+      "row": 2,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "obs",
+      "type": "backend",
+      "label": "Observability",
+      "sublabel": "gateway · engine · DCGM · cost",
+      "row": 3,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Control plane (off the request path)",
+      "wraps": [
+        "git",
+        "ctl"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Data plane",
+      "wraps": [
+        "env",
+        "gw",
+        "db"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Inference: K8s GPU pools",
+      "wraps": [
+        "ia",
+        "sh",
+        "bt"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "biz",
+      "to": "env",
+      "label": "OpenAI-compatible API + app key",
+      "variant": "emphasis"
+    },
+    {
+      "from": "env",
+      "to": "gw",
+      "label": "forward"
+    },
+    {
+      "from": "gw",
+      "to": "db",
+      "label": "auth / counters / usage"
+    },
+    {
+      "from": "gw",
+      "to": "ia",
+      "label": "gold",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gw",
+      "to": "sh",
+      "label": "silver"
+    },
+    {
+      "from": "gw",
+      "to": "bt",
+      "label": "batch",
+      "variant": "dashed"
+    },
+    {
+      "from": "gw",
+      "to": "ext",
+      "label": "fallback",
+      "variant": "dashed"
+    },
+    {
+      "from": "git",
+      "to": "ctl",
+      "label": "desired state"
+    },
+    {
+      "from": "ctl",
+      "to": "gw",
+      "label": "tenants / keys (admin API)"
+    },
+    {
+      "from": "sh",
+      "to": "obs",
+      "label": "metrics",
+      "variant": "dashed"
+    }
+  ]
+}

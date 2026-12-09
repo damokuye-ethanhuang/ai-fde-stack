@@ -1,5 +1,5 @@
 """
-🔧 工具层 - Tavily 搜索引擎 (主) + 联网搜索判断
+工具层 - Tavily 搜索 (是否搜索由 agent.py 的规划调用决定)
 """
 
 import os

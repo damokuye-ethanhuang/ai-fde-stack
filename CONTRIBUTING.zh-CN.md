@@ -52,6 +52,8 @@ type ∈ feat | fix | docs | chore | eval | adr
 
 ```bash
 python -m compileall -q 20-runtime/agent-platform
+python scripts/check-docs.py                          # 中英配对、链接、TOPICS 状态
+python -m unittest discover -s 20-runtime/tests       # 运行时测试，不需要模型
 docker compose config -q
 bash scripts/deploy-local.sh          # 构建、启动、冒烟测试
 python 40-evals/run_evals.py 40-evals/cases/web-search.json --endpoint http://localhost:8000

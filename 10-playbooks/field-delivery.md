@@ -20,8 +20,8 @@ The full walkthrough: [field-delivery.zh-CN.md](field-delivery.zh-CN.md).
 ## Stage 1 — pack (before you travel)
 
 ```bash
-bash scripts/build-offline-package.sh 2.1.0
-# → packages/ai-fde-stack_2.1.0_<date>.tar.gz  (images + helm + k3s + .env.example)
+bash scripts/build-offline-package.sh 2.1.1
+# → packages/ai-fde-stack_2.1.1_<date>.tar.gz  (images + helm + k3s + .env.example)
 ```
 
 Carry it on a USB stick or a customer file share. **Do not plan to `docker pull` on site**; assume

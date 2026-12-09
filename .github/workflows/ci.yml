@@ -33,6 +33,26 @@ jobs:
           PY
       - name: validate compose file
         run: docker compose config -q
+      - name: docs rules (language pairs, links, TOPICS status)
+        run: python scripts/check-docs.py
+      # helm ships on the GitHub-hosted ubuntu runners
+      - name: lint and render the helm chart
+        run: |
+          helm lint 30-deploy/helm/ai-fde-stack
+          helm template ai-fde-stack 30-deploy/helm/ai-fde-stack --namespace ai-fde-stack > /dev/null
+
+  runtime-tests:
+    name: runtime tests (scripted upstream)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: install runtime dependencies
+        run: pip install -r 20-runtime/agent-platform/requirements.txt
+      - name: run the tests
+        run: python -m unittest discover -s 20-runtime/tests -v
 
   evals-runner:
     name: eval runner (against a mock model)

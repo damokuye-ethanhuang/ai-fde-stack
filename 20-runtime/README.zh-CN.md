@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-约 1400 行 FastAPI，说的是 OpenAI chat-completions 线格式 —— 任何客户端（飞书、Cherry Studio、
+约 1450 行 FastAPI，说的是 OpenAI chat-completions 线格式 —— 任何客户端（飞书、Cherry Studio、
 内部门户、`curl`）都不用 SDK 就能接。无状态设计
 （[ADR-001](../00-architecture/adr/001-stateless-runtime.zh-CN.md)），自研循环
 （[ADR-003](../00-architecture/adr/003-runtime-without-langgraph.zh-CN.md)）。
@@ -22,12 +22,24 @@
 
 ```
 POST /v1/chat/completions {stream:true}
-   │  按 session_id 从 Postgres 读会话
-   │  规划调用 ── 模型自己判断要不要搜
-   │  （可选）一次 Tavily 搜索，取前 3 条
-   │  回答调用 ── 流式
-   └─ SSE：思考增量 → 正文增量 → usage → [DONE]
+   │  历史：已存会话（X-Session-Id），或客户端随请求发来的 messages
+   │  规划调用 ── 把工具交给模型，模型自己判断要不要搜
+   │  （可选）一次 Tavily 搜索，取前 3 条 —— 只执行第一个工具调用
+   │  回答调用 ── 流式，并向网关要 usage
+   └─ SSE：思考增量 → 正文增量 → [DONE]
 ```
+
+token 用量（规划 + 回答）在非流式响应的 `usage` 里返回，两种模式都会写进用量日志。
+
+## 会话
+
+| 客户端发什么 | 用哪份历史 | 是否存储 |
+|---|---|---|
+| 完整 `messages`，不带头（Chatbox、Cherry Studio） | 客户端发来的对话 | 存，用新生成的 ID |
+| `X-Session-Id: <id>` + 只发最新一条 | 服务端按 `<id>` 存的会话 | 存，用 `<id>` |
+
+每个响应都带 `X-Session-Id`，客户端从第二轮起就可以换成更省的第二种方式。搜索结果只进回答调用，
+不写进会话，所以之后的回合不会一直为它付费。上游失败的回合不存储。
 
 思考/正文分段是刻意的：客户端可以在答案生成期间就渲染思考块，而且这个块在**答案开始时**关闭、
 不是结束时关闭 —— 所以回答延迟永远不会被算进"思考时间"。
@@ -57,17 +69,27 @@ agents:
 
 | 路径 | 行数 | 作用 |
 |---|---|---|
-| `main.py` | ~230 | 应用装配、CORS、OpenAI 兼容路由、SSE |
-| `core/agent.py` | ~330 | 工具循环、流式、思考/正文拆分 |
-| `core/tools.py` | ~130 | 工具 schema 与分发（`tavily_search`、飞书工具） |
-| `core/db.py` | ~190 | 会话、用量日志；无 `DATABASE_URL` 时降级内存 |
+| `main.py` | ~260 | 应用装配、CORS、OpenAI 兼容路由、SSE、会话头 |
+| `core/agent.py` | ~310 | 规划调用、一次搜索、流式回答、思考/正文拆分 |
+| `core/tools.py` | ~130 | 工具 schema 与分发（`tavily_search`） |
+| `core/db.py` | ~200 | 会话、用量日志；无 `DATABASE_URL` 时降级内存 |
 | `core/config.py` | ~115 | yaml 加载 + 热重载 |
-| `core/feishu.py` | ~190 | **适配器** —— 一种集成，不是产品本身 |
-| `admin/api.py` | ~230 | 配置 CRUD，带 Token 校验 |
+| `core/feishu.py` | ~190 | **适配器**，尚未接入工具注册表 |
+| `admin/api.py` | ~240 | 配置 CRUD，带 Token 校验 |
 
 ## 已知边界（是取舍，不是缺陷）
 
 - 工具调用串行执行，暂不支持并行工具。
 - Pod 重启后流式不可恢复（[ADR-001](../00-architecture/adr/001-stateless-runtime.zh-CN.md)）。
 - 没有 tracing 集成；可观测性靠指标 + 网关日志（[网关指标](../30-deploy/gateway-metrics/README.zh-CN.md)）。
-- 只支持单轮搜索（[ADR-002](../00-architecture/adr/002-single-search-cost-cap.zh-CN.md)）。
+- 每回合最多一次搜索（[ADR-002](../00-architecture/adr/002-single-search-cost-cap.zh-CN.md)）。
+- 飞书适配器（`core/feishu.py`）已存在，但还没有提供给模型调用。
+
+## 测试
+
+```bash
+pip install -r 20-runtime/agent-platform/requirements.txt
+python -m unittest discover -s 20-runtime/tests -v
+```
+
+用一个脚本化的上游代替网关，测试锁定了：规划调用、一次搜索上限、会话处理、用量统计和错误处理。CI 里会跑。

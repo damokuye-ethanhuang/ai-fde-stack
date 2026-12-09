@@ -57,6 +57,9 @@ bash install-k3s-worker.sh <MASTER_IP>           # worker
 The join token is generated per download and written to `run/k3s-token` — never hard-coded, never
 committed.
 
+Whether an offline site wants Helm, an internal registry or GitOps, and how CCE and K3s differ:
+[shipping containers into an offline network](airgap-delivery/README.md).
+
 ## Security baseline
 
 [security/baseline.md](security/baseline.md) · [中文](security/baseline.zh-CN.md)

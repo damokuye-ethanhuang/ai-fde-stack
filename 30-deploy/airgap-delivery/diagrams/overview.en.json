@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Deploying LiteLLM: prepare → laptop joins the customer network → push and install",
+    "output": "overview.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 200,
+    "cellH": 62,
+    "gapX": 130,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "reg1",
+      "type": "database",
+      "label": "Company artifact registry",
+      "sublabel": "LiteLLM image + chart",
+      "row": 0,
+      "col": 0,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "dir",
+      "type": "backend",
+      "label": "Delivery directory",
+      "sublabel": "images · chart · values · scripts",
+      "row": 0,
+      "col": 1,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "laptop",
+      "type": "frontend",
+      "label": "Engineer's laptop",
+      "sublabel": "joined the customer network",
+      "row": 1,
+      "col": 1,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "reg2",
+      "type": "database",
+      "label": "Internal registry",
+      "sublabel": "Harbor / SWR",
+      "row": 1,
+      "col": 2,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "K8s cluster",
+      "sublabel": "LiteLLM Pods × 3",
+      "row": 2,
+      "col": 1,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL · Redis",
+      "sublabel": "customer-provided",
+      "row": 2,
+      "col": 0,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Model service",
+      "sublabel": "internal inference endpoint",
+      "row": 2,
+      "col": 2,
+      "size": [
+        200,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Company network: preparation",
+      "wraps": [
+        "reg1",
+        "dir"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Customer network: no internet access",
+      "wraps": [
+        "laptop",
+        "reg2",
+        "k8s",
+        "db",
+        "model"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "reg1",
+      "to": "dir",
+      "label": "package + check"
+    },
+    {
+      "from": "dir",
+      "to": "laptop",
+      "label": "bring on site",
+      "variant": "emphasis"
+    },
+    {
+      "from": "laptop",
+      "to": "reg2",
+      "label": "push images"
+    },
+    {
+      "from": "laptop",
+      "to": "k8s",
+      "label": "helm install",
+      "variant": "emphasis"
+    },
+    {
+      "from": "k8s",
+      "to": "reg2",
+      "label": "pull images",
+      "variant": "dashed"
+    },
+    {
+      "from": "k8s",
+      "to": "db",
+      "label": "read / write"
+    },
+    {
+      "from": "k8s",
+      "to": "model",
+      "label": "forward requests"
+    }
+  ]
+}

@@ -55,6 +55,9 @@ bash install-k3s-worker.sh <MASTER_IP>           # worker
 
 加入 token 每次下载现生成，写到 `run/k3s-token` —— 不硬编码、不进仓库。
 
+客户内网 K8s 不能访问互联网时怎么部署：可复用的交付目录、三种方案和推荐，以 LiteLLM 为例：
+[在客户内网 K8s 上部署容器化应用](airgap-delivery/README.zh-CN.md)。
+
 ## 安全基线
 
 [security/baseline.zh-CN.md](security/baseline.zh-CN.md) · [English](security/baseline.md)

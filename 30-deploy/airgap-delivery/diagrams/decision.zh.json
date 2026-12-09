@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "选型：按客户已有的条件选方案",
+    "output": "decision.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 90,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "q4",
+      "type": "security",
+      "icon": "decision",
+      "label": "必须走客户发布平台？",
+      "sublabel": "供应商不能碰生产",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "t3",
+      "type": "backend",
+      "icon": "success",
+      "label": "方案三",
+      "sublabel": "交付到客户 CI/CD",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "q3",
+      "type": "security",
+      "icon": "decision",
+      "label": "环境多且升级频繁？",
+      "sublabel": "且有人维护 GitOps",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "t2",
+      "type": "backend",
+      "icon": "success",
+      "label": "方案二",
+      "sublabel": "内网 GitOps",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "t1",
+      "type": "backend",
+      "icon": "success",
+      "label": "方案一（推荐）",
+      "sublabel": "内网仓库 + Helm",
+      "row": 2,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "q4",
+      "to": "t3",
+      "label": "是"
+    },
+    {
+      "from": "q4",
+      "to": "q3",
+      "label": "否"
+    },
+    {
+      "from": "q3",
+      "to": "t2",
+      "label": "是"
+    },
+    {
+      "from": "q3",
+      "to": "t1",
+      "label": "否",
+      "variant": "emphasis"
+    }
+  ]
+}

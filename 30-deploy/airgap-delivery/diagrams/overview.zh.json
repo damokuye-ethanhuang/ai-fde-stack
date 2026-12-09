@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "以部署 LiteLLM 为例：事前准备 → 工程师电脑接入客户内网 → 推镜像并安装",
+    "output": "overview.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 80,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "reg1",
+      "type": "database",
+      "label": "公司制品仓库",
+      "sublabel": "LiteLLM 镜像 + chart",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "dir",
+      "type": "backend",
+      "label": "交付目录",
+      "sublabel": "镜像 · chart · values · 脚本",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "laptop",
+      "type": "frontend",
+      "label": "工程师电脑",
+      "sublabel": "已接入客户网络",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg2",
+      "type": "database",
+      "label": "内网镜像仓库",
+      "sublabel": "Harbor / SWR",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "K8s 集群",
+      "sublabel": "LiteLLM Pod × 3",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL · Redis",
+      "sublabel": "客户提供",
+      "row": 2,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "模型服务",
+      "sublabel": "内网推理端点",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "公司网络：事前准备",
+      "wraps": [
+        "reg1",
+        "dir"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "客户内网：不能访问互联网",
+      "wraps": [
+        "laptop",
+        "reg2",
+        "k8s",
+        "db",
+        "model"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "reg1",
+      "to": "dir",
+      "label": "打包 + 自检"
+    },
+    {
+      "from": "dir",
+      "to": "laptop",
+      "label": "带入现场",
+      "variant": "emphasis"
+    },
+    {
+      "from": "laptop",
+      "to": "reg2",
+      "label": "推镜像"
+    },
+    {
+      "from": "laptop",
+      "to": "k8s",
+      "label": "helm 安装",
+      "variant": "emphasis"
+    },
+    {
+      "from": "k8s",
+      "to": "reg2",
+      "label": "拉镜像",
+      "variant": "dashed"
+    },
+    {
+      "from": "k8s",
+      "to": "db",
+      "label": "读写"
+    },
+    {
+      "from": "k8s",
+      "to": "model",
+      "label": "转发请求"
+    }
+  ]
+}

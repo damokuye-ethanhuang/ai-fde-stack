@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Option 1: deploying with the scripts in the delivery directory",
+    "output": "seq.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "eng",
+      "type": "frontend",
+      "label": "Engineer's laptop",
+      "sublabel": "Delivery directory"
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "Internal registry",
+      "sublabel": "Harbor / SWR"
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "K8s cluster",
+      "sublabel": "namespace litellm"
+    },
+    {
+      "id": "deps",
+      "type": "external",
+      "label": "Dependencies",
+      "sublabel": "PostgreSQL · Redis · model"
+    }
+  ],
+  "segments": [
+    {
+      "from": 170,
+      "to": 226,
+      "label": "Check"
+    },
+    {
+      "from": 240,
+      "to": 296,
+      "label": "Push"
+    },
+    {
+      "from": 310,
+      "to": 450,
+      "label": "Install"
+    },
+    {
+      "from": 464,
+      "to": 576,
+      "label": "Verify"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m0",
+      "from": "eng",
+      "to": "k8s",
+      "y": 185,
+      "label": "00 check cluster and namespace",
+      "variant": "default"
+    },
+    {
+      "id": "m1",
+      "from": "eng",
+      "to": "reg",
+      "y": 213,
+      "label": "00 registry login (skopeo login)",
+      "variant": "security"
+    },
+    {
+      "id": "m2",
+      "from": "eng",
+      "to": "reg",
+      "y": 255,
+      "label": "10 push images (skopeo copy)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m3",
+      "from": "reg",
+      "to": "eng",
+      "y": 283,
+      "label": "read digest back, matches the list",
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "eng",
+      "to": "k8s",
+      "y": 325,
+      "label": "20 create regcred + litellm-env",
+      "variant": "security"
+    },
+    {
+      "id": "m5",
+      "from": "eng",
+      "to": "k8s",
+      "y": 353,
+      "label": "30 helm upgrade --install",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m6",
+      "from": "k8s",
+      "to": "reg",
+      "y": 381,
+      "label": "nodes pull the LiteLLM image",
+      "variant": "dashed"
+    },
+    {
+      "id": "m7",
+      "from": "k8s",
+      "to": "deps",
+      "y": 409,
+      "label": "migration Job connects to PostgreSQL",
+      "variant": "default"
+    },
+    {
+      "id": "m8",
+      "from": "deps",
+      "to": "k8s",
+      "y": 437,
+      "label": "migration done, Pods ready",
+      "variant": "return"
+    },
+    {
+      "id": "m9",
+      "from": "eng",
+      "to": "k8s",
+      "y": 479,
+      "label": "40 call /v1/chat/completions",
+      "variant": "default"
+    },
+    {
+      "id": "m10",
+      "from": "k8s",
+      "to": "deps",
+      "y": 507,
+      "label": "forward to the model service",
+      "variant": "default"
+    },
+    {
+      "id": "m11",
+      "from": "deps",
+      "to": "k8s",
+      "y": 535,
+      "label": "model responds",
+      "variant": "return"
+    },
+    {
+      "id": "m12",
+      "from": "k8s",
+      "to": "eng",
+      "y": 563,
+      "label": "200: smoke test passes",
+      "variant": "return"
+    }
+  ]
+}

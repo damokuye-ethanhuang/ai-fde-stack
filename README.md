@@ -12,7 +12,8 @@ Not a framework, not a demo, not a vendor pitch. The notes are written from deli
 network is private, the cluster has two nodes, the gateway belongs to someone else, and a reviewer
 asks what one conversation costs.
 
-> Status: **v0.2** — the runtime and delivery layers are runnable and CI-verified; the knowledge base
+> Status: **v0.2** of the notes (the runtime image is versioned separately, currently `2.1.1`) — the
+> runtime and delivery layers are runnable and CI-verified; the knowledge base
 > grows one topic at a time, catalogued in **[TOPICS.md](TOPICS.md)**.
 
 ---

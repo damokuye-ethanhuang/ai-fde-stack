@@ -54,6 +54,8 @@ Example: `adr: add 004 stream resumability trade-off`.
 
 ```bash
 python -m compileall -q 20-runtime/agent-platform
+python scripts/check-docs.py                          # language pairs, links, TOPICS status
+python -m unittest discover -s 20-runtime/tests       # runtime tests, no model needed
 docker compose config -q
 bash scripts/deploy-local.sh          # builds, starts, smoke-tests
 python 40-evals/run_evals.py 40-evals/cases/web-search.json --endpoint http://localhost:8000

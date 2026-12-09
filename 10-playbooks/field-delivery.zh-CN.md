@@ -2,7 +2,7 @@
 
 [English](field-delivery.md) · **简体中文**
 
-> 版本: 2.0 | 最后更新: 2026-07-03
+> 对应运行时: 2.1.1 | 最后更新: 2026-12-09
 
 ---
 
@@ -13,7 +13,7 @@
     │ POST /v1/chat/completions
     ▼
 ┌─────────────────────────────────────────────┐
-│         Agent Platform (你的服务)             │
+│         Agent 运行时 (你的服务)               │
 │                                              │
 │  ① 匹配 Agent → 加载 Prompt + 配置            │
 │  ② LLM 判断: 需要搜索? → Tavily 搜索 (1轮)    │
@@ -23,7 +23,7 @@
            │
            ├──→ AI Gateway (LiteLLM) → DeepSeek / Qwen / GPT
            │
-           └──→ (可选) 飞书 MCP → 飞书开放 API
+           └──→ (可选) Tavily 搜索 API
 ```
 
 ### 管理后台
@@ -68,7 +68,7 @@ ssh your-user@客户服务器IP
 
 # 解压
 tar xzf ai-fde-stack_*.tar.gz
-cd build_日期
+cd ai-fde-stack_<版本>_<日期>
 
 # 加载 Docker 镜像
 cd images
@@ -78,23 +78,23 @@ for f in *.tar; do
 done
 cd ..
 
-# 创建配置
-cp config/.env.example config/.env
-vi config/.env   # 填入 API Key
+# 创建配置（docker compose 读的是当前目录的 .env）
+cp config/.env.example .env
+vi .env   # 填入 Key
 
 # ====== 配置要点 ======
-# DEEPSEEK_API_KEY=sk-xxx     ← 必填
-# TAVILY_API_KEY=tvly-xxx     ← 选填，不填也能启动，搜索不能用
-# FEISHU_APP_ID=cli_xxx       ← 选填，要用飞书 MCP 工具时填
-# FEISHU_APP_SECRET=xxx       ← 选填
-# LITELLM_MASTER_KEY=sk-xxx  ← 必填
+# LITELLM_API_BASE=http://<网关地址>:4000   ← 必填，OpenAI 兼容网关
+# LITELLM_API_KEY=sk-xxx                    ← 网关要求鉴权时必填
+# ADMIN_TOKEN=<随机长串>                     ← 要用管理后台就必填，不填 /admin 返回 503
+# TAVILY_API_KEY=tvly-xxx                   ← 选填，不填也能启动，搜索不能用
+# POSTGRES_PASSWORD=<改掉 change-me>
 
 # 启动（Docker Compose）
 docker compose up -d
 
 # 验证
-curl http://localhost:8000/health
-# → {"status":"ok","agents":3,"agent_list":["web-search","manufacturing","rag"]}
+curl http://localhost:8000/
+# → {"service":"AI FDE Stack · Agent Runtime","version":"2.1.1",...}
 
 curl http://localhost:8000/v1/models
 # → 返回所有 Agent 列表
@@ -124,6 +124,10 @@ Chatbox 配置:
   API 地址: http://<服务器IP>:8000/v1
   API Key: 随便填（目前不校验）
   模型: web-search (或你在管理后台配的 Agent 名)
+
+  多轮对话: Chatbox 每次会带上完整历史，运行时直接使用。
+  自己写的客户端可以带 X-Session-Id 头，只发最新一条消息，
+  历史由服务端从 Postgres 读（响应头里会回传这个 ID）。
 ```
 
 ---
@@ -166,7 +170,7 @@ agents:
 
 | 策略 | 说明 |
 |------|------|
-| 最多搜 1 轮 | 一次对话最多一次 Tavily 调用 |
+| 最多搜 1 轮 | 每一回合最多一次 Tavily 调用（模型同时要求多次也只执行第一次） |
 | 智能触发 | LLM 自己判断值不值得搜，常识不搜 |
 | 结果限 3 条 | 一次搜索只取前 3 条，减少 token 消耗 |
 | Tavily basic 模式 | 选 basic depth，比 deep 便宜 5 倍 |
@@ -183,7 +187,7 @@ agents:
 # 先下载 K3s 离线包（有网的机器）
 bash 30-deploy/k3s/download.sh
 
-# Master 节点
+# Master 节点（download.sh 会在 30-deploy/k3s/images/ 下生成安装脚本）
 bash 30-deploy/k3s/images/install-k3s-master.sh
 
 # Worker 节点（填 Master IP）

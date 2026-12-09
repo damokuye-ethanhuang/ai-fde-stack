@@ -1,260 +1,168 @@
-# Operations and fault isolation: the seven hops of one call
+# Operating lessons: how to watch, debug and improve after go-live
 
 **English** · [简体中文](operations.zh-CN.md)
 
 [Back to overview](README.md)
 
-The other documents say how the platform should be designed; this one says how to watch it and how to
-debug it once it is live. It comes from a real project's operations review: a LiteLLM gateway in front of
-a cloud MaaS, backed by vLLM (vllm-ascend) running prefill/decode-disaggregated on Ascend. Every number is
-that project's measurement and must be re-measured elsewhere; customers, IPs and keys are removed.
+The other documents describe how the platform should be designed; this one records what operating it
+taught. The source is a real project: a LiteLLM gateway in front of a managed MaaS, backed by an
+inference engine deployed with prefill/decode (PD) disaggregation. Only lessons that transfer to other
+platforms are kept; that project's specific numbers and thresholds are not.
 
-## The one-line summary
+## The overriding rule: find the hop first, then fix
 
-> A call crosses seven hops: client → ELB → LiteLLM → MaaS gateway → PD proxy → P node → D node. Each hop
-> fails differently and is observed through a different source. Operations is not "fixing the model"; it
-> is **first deciding which hop failed**.
-
-In this chapter's layering, the ELB is the edge, LiteLLM is the model gateway, and the MaaS gateway, PD
-proxy, P node and D node all sit inside the inference layer (see [architecture](architecture.md)). So to
-the gateway, the inference layer is not "one backend" but a four-hop sub-chain. That is why the
-southbound contract asks every hop to pass the request id through and to propagate client disconnects.
-
-## 1. Seven hops and their sources
+A call passes through the client, the load balancer, the model gateway, an inference gateway, a PD
+proxy, a prefill node and a decode node. Each hop fails differently and is observed through a different
+source. What costs the most time is rarely the fix; it is working out which hop failed. So the first
+design requirement is: **every hop can be seen on its own.**
 
 ![](diagrams/ops-chain.en.svg)
 
-| Hop | Source | Key signals | Typical failure |
-|---|---|---|---|
-| Client | No direct logs; inferred from ELB `request_time`, UA and disconnect time | Wall-clock timeout, UA | Disconnect at a fixed duration (390 s here), very long requests |
-| ELB | Access log: `status` / `request_time` / `upstream_status` / `bytes_sent` | 499, 4xx, 5xx, `bytes_sent=0` | 499 (client hung up first) |
-| LiteLLM | SpendLogs (PostgreSQL), error log | Status, error class, requested vs served model, fallback | 400 / 401 / 500, fallback |
-| MaaS gateway | **Gap: no logs** | — | Empty response, 502 |
-| PD proxy | **Gap: no logs** | — | Dispatch failure, cancellation not propagated |
-| P node | Engine's periodic stats log lines | Prompt throughput, prefix-cache hit rate, queue | Queueing, prefill saturation |
-| D node | Engine stats lines + stdout | Running, KV-cache usage, KV transfer state | Hangs, KV dead-wait |
+In this chapter's layering, the inference gateway, PD proxy, P node and D node all belong to the
+inference layer (see [architecture](architecture.md)). To the model gateway, inference is not "one
+backend" but a multi-hop sub-chain.
 
-**The three black boxes (client, MaaS gateway, PD proxy) cause most "we can't tell" incidents.** Closing
-them is priority one (section 3.1).
+## Lesson 1: a hop without logs is where debugging time goes
 
-## 2. Eight classes of problem
+- **Symptom**: the incidents nobody can explain almost always stall at the hops without logs: the
+  client, the managed inference gateway, the PD proxy.
+- **Why**: the gateway sees "the request failed", the engine sees "I had no error", and nobody sees the
+  hops in between.
+- **In the design**:
+  - The southbound contract requires a **metadata-only** access log at every hop: request id, model,
+    streaming or not, input and output length, status, duration, upstream status.
+  - One request id is passed from the edge to the engine and used by every hop.
+  - The gateway's own error log is turned on, and someone checks that it actually receives rows.
+  - Observability is measured by "how fast can any failure be placed at its hop", not by dashboard count.
 
-Each class states the symptom (with numbers), how to judge it, what to do, and what the original outline
-got wrong.
+## Lesson 2: separate platform faults from client behaviour
 
-### 2.1 Client behaviour (the largest class)
+- **Symptom**: the largest share of errors is often not a platform fault but clients hanging up, e.g. a
+  timeout at a fixed duration, or one session dropping all at once.
+- **How to tell**: if disconnect durations are highly consistent while the server successfully handles
+  longer requests, the timeout lives in the client or its egress devices, not in the platform.
+- **Why it still matters**:
+  - If cancellation does not reach the engine, the engine finishes requests nobody wants and burns
+    compute (lesson 6);
+  - Mixed into availability, these errors distort the platform's numbers.
+- **In the design**:
+  - "Client closed first" errors such as 499 stay out of the availability SLO; they are tracked as a
+    health indicator, with known causes classified and excluded;
+  - Long requests are steered to streaming: with data flowing, middlebox idle timeouts rarely fire;
+  - Customers get a self-check sheet: SDK timeout, proxy idle timeout, retry policy.
 
-| Symptom | Data |
-|---|---|
-| Fixed wall-clock 499 | 25.2 a day, 252 over 10 days; disconnect-time σ = 0.19 s, 94 at exactly 390.0 s |
-| Scattered disconnects | Between 136 and 364 s; 68% are one session dropping in the same second |
-| Very long success | Longest SpendLogs entry 752.7 s, returned successfully |
+## Lesson 3: tier error codes so customers can self-serve
 
-**Judgement**: a 752.7 s request succeeded, so nothing on the server path enforces 390 s; a duration this
-consistent means **a fixed timeout on the client or its egress** (SDK setting, client-side proxy or
-firewall idle timeout). It is not a platform fault, but it cannot just be ignored:
-
-- After the client hangs up, the engine often keeps computing (see 3.3, "wasted compute"), and the
-  platform pays for it;
-- Non-streaming requests that send no bytes for a long time are the ones that hit middlebox idle
-  timeouts. With streaming, data keeps flowing and those timeouts usually stop firing.
-
-**Action**: give the customer a script and checklist (3.5); move long requests to streaming; find out on
-the customer side which hop sets 390 s.
-
-> Correction: the outline said "not a fault". Now: "**not a platform fault, but counted separately and
-> managed**", because it wastes compute and gets miscounted into availability.
-
-### 2.2 Invalid requests
-
-| Status | Data (3 days) | Judgement |
+| Tier | Examples | Who handles it |
 |---|---|---|
-| 400 | 42, all `POST /v1/chat/completions`, rejected within 0.02–1.1 s, 38 from the customer's egress; some payloads > 1 MB | Immediate rejection means validation failed before inference. Large payloads are **suspected** context overflow; confirm with the error message |
-| 401 | 14, of which 11 from an internal tool still on an old key | Key rotated but not propagated to the caller |
-| 404 | 9, of which 7 internet scanners (`/xmldata`, `/vimService`, `/sanproject`) | Scan traffic; block at the edge |
+| Client | Bad parameters, context overflow, invalid or expired key, over limit | Customer, from the handbook |
+| Path | Client disconnect, gateway or proxy 5xx | Platform operations |
+| Platform | Engine faults, KV transfer failures | Platform and inference team |
 
-**Action**: a standard error-code handbook customers can self-serve from; configure context-window
-fallback (`context_window_fallbacks`, see [governance](governance.md#fallback-and-failover)) instead of a
-bare 400; block scanners at Envoy / ELB with a path allow-list so they never reach the gateway.
+Practices learned in operation:
 
-> Correction: the outline equated "> 1 MB payload" with context overflow. Size only raises suspicion; the
-> error class confirms it. Bytes per token vary a lot between Chinese, English and JSON structure (see the
-> calibration note in section 4).
+- A request rejected within milliseconds never reached inference: validation of parameters or length
+  failed. Payload size only suggests context overflow; the error class decides.
+- Rather than failing a too-long request, configure context-window fallback to a long-context model
+  (see [governance](governance.md#fallback-and-failover)).
+- After key rotation, the usual casualty is an internal tool still on the old key. Rotation includes
+  "notify every caller".
+- Internet scanners are blocked at the edge with a path allow-list; they never reach the model gateway.
 
-### 2.3 Routing and fallback
+## Lesson 4: an unrehearsed fallback does not exist
 
-- **Fallback chains**: `v41 → glm53`, `0731 → v41`, `glm53-flash → glm53`.
-- **Frequency**: 15 in 24 hours, 80 in 7 days.
-- **Outcome**: all 6 observed fallbacks **failed** (500, 0 ms, empty response).
-- **Two things easily confused**: re-pointing a group (e.g. sending group 0731 to v41) is a config
-  change; a fallback is runtime switching after the primary fails. Count them separately.
+- **Symptom**: the fallback chain is configured, but when it fires the target fails too, and a primary
+  failure becomes a user-facing error.
+- **Why**: the fallback target carries no traffic day to day, so a broken address, credential or
+  capacity problem goes unnoticed.
+- **In the design**:
+  - Regular fallback drills: inject failure into the primary and prove the fallback succeeds. Until a
+    drill passes, fallback does not count as availability protection;
+  - Fallback targets get health checks and a minimum of steady traffic;
+  - Count two things separately: **re-pointing a group** (a logical name moved to another model, a
+    config change) and **fallback** (runtime switching after the primary fails). The first goes through
+    change records;
+  - Do not detect fallbacks from one field only. Log fields can change meaning across gateway versions;
+    also record the fallback response header or callback flag, cross-check, and re-validate after every
+    gateway upgrade.
 
-**How fallbacks were detected**: the project used "requested model ≠ served model group" in SpendLogs,
-not `model_map_information`. It works, but it also counts group re-pointing, and field meanings change
-across LiteLLM versions. So:
+## Lesson 5: an empty response in zero time never reached the engine
 
-1. After every LiteLLM upgrade, re-validate the rule with one injected fallback;
-2. Also record LiteLLM's fallback response header (`x-litellm-attempted-fallbacks`) or the fallback flag
-   in callbacks, and cross-check the two sources;
-3. Re-pointing always goes through change records; exclude change windows when counting fallbacks.
+- **Symptom**: the gateway reports "upstream response could not be parsed", duration near 0, 0 tokens,
+  and the engine shows nothing unusual.
+- **Judgement**: the request most likely never reached the engine; some hop in between answered empty
+  at once, or the target's address or credentials are wrong.
+- **In the design**: bypass the fallback chain and call the target deployment directly to prove it
+  works; then add metadata logs to the middle hops (lesson 1). Stability figures for customers report
+  the primary path and the fallback path separately; the primary path's numbers must not hide the
+  fallback path's problems.
 
-> Correction: the outline filed "all 6 fallbacks failed" under "gaps". It is actually **the top reliability
-> issue**: the fallback chain does not work, so a primary failure becomes a user-facing error. Until a
-> fallback drill passes, fallback cannot be counted as availability protection (3.4).
+## Lesson 6: cancellation must reach the engine, hop by hop
 
-### 2.4 Upstream and gateway
+- **Symptom**: the client left long ago and the engine is still generating.
+- **Why**: an engine usually notices a disconnect and aborts when the client is directly connected. Every
+  proxy in between is another place where the cancellation can be swallowed.
+- **In the design**:
+  - The southbound contract makes "propagate client disconnects" mandatory (see
+    [architecture](architecture.md#southbound-what-a-backend-must-provide));
+  - Verify hop by hop with a controlled experiment: a control group plus forced disconnects, checking
+    that each hop stops the request;
+  - Count long requests separately and decide whether to limit them or move them to the long-context
+    pool (see [ADR-003](adr/003-sla-tiered-pools.md)).
 
-- **Symptom**: 500 with `Expecting value: line 1 column 1 (char 0)`: LiteLLM got an empty upstream body
-  and JSON parsing failed.
-- All 6 were on the fallback path, 0 ms, 0 tokens; nothing abnormal in vLLM logs.
-- **Judgement**: 0 ms plus an empty body means the request most likely **never reached the engine**:
-  either the MaaS gateway answered empty at once, or the fallback target's address or auth is wrong.
-  The MaaS gateway has no logs, so we cannot tell which.
-- **Action**: call the fallback target's deployment directly (bypassing the chain) to prove it works;
-  then turn on LiteLLM's error log and add gateway metadata logs (3.1).
+## Lesson 7: PD disaggregation adds new failure modes
 
-> Correction: the outline said "steady-state 5xx = 0 (3-day window), usable as stability evidence" and
-> also "6 fallback 500s"; the two contradict. Precisely: **primary-path 5xx was 0 over 3 days; the fallback
-> path had 6 5xx in 7 days and a 0% success rate.** Stability evidence for customers must state both.
+- **Role identification**: tell P from D by throughput profile (P: high prompt throughput, near-zero
+  generation; D: the reverse), not by instance names.
+- **Granularity**: prefill spikes are short; dashboard buckets should match the engine's stats interval,
+  or coarse buckets flatten the spikes.
+- **New failure types**: waiting on KV transfer, remote KV that never arrives, decode nodes hanging.
+  These often log no ERROR and show only as requests stuck too long in one state.
+- **Plan capacity separately**: P by prompt-throughput ceiling, D by concurrency and KV watermark. The
+  utilisation denominator is the benchmarked knee, not a business assumption (see
+  [capacity planning](inference.md#capacity-planning)).
+- **Track the open-source engine's known issues**: keep an "issue → affected versions → fixed in → did we
+  re-test" table. A closed issue is not a solved problem until you know the fix release and have re-tested
+  on your own model and hardware.
 
-### 2.5 Engine and PD disaggregation
-
-- **Telling P from D**: use the throughput profile (P: high prompt throughput, near-zero generation; D:
-  the reverse), not the `role-N` suffix in instance names, which need not match the actual role.
-- **Granularity**: look at P nodes in 10 s buckets. The engine prints stats about every 10 s by default;
-  5-minute buckets flatten prefill spikes by one to two orders of magnitude.
-- **Known issues (vllm-ascend, numbers verified)**:
-
-  | Number | Type / state | Content | Relevance |
-  |---|---|---|---|
-  | [#19562](https://github.com/vllm-project/vllm-ascend/issues/19562) | Issue, **closed** | Requests hitting the KV pool wait forever in `WAITING_FOR_REMOTE_KVS`, no ERROR log (reported on kimi-k3) | Same symptom; confirm the fix release and re-test on this project's model |
-  | [#21486](https://github.com/vllm-project/vllm-ascend/issues/21486) | Issue, **closed** | Intermittent, low-probability D-node hang under GLM-5.3-Flash W8A8 stress | Same symptom; confirm the fix release, upgrade, re-test |
-  | [#25169](https://github.com/vllm-project/vllm-ascend/pull/25169) | **PR, not merged** | Ignore unselected MultiConnector requests in AscendStore async load | A fix, not a crash report; track its merge and release |
-
-- **Capacity**: one P instance ≈ 92k tokens/s of prompt throughput.
-
-> Corrections:
-> 1. The outline called #25169 a "MultiConnector crash". It is an **unmerged fix PR** for KV-pool async-load filtering.
-> 2. #19562 and #21486 are both closed. Tracking should move from "waiting for a fix" to **"confirm the fix release, upgrade, re-test"**.
-> 3. "Utilisation denominator 96/200 is a business assumption" should be the benchmarked knee capacity
->    (definition in [inference](inference.md#benchmark-definitions)); business assumptions are for planning,
->    not for computing utilisation.
-
-### 2.6 Observability semantics (the easiest traps)
+## Lesson 8: metric definitions matter more than metric count
 
 | Trap | Do this instead |
 |---|---|
-| Summing a gauge over time | A gauge is an instantaneous value. Summing **across instances at one instant** is right (total running across a pool); summing **over time** is meaningless. Over time use max / avg / last |
-| Averaging percentages | Ratios such as KV usage and prefix hit rate must be **weighted** across instances or time: hit rate = Σhits / Σlookups, not the mean of per-instance rates. Max is fine for one instance's trend |
-| Mixed time zones | ELB `__time` is UTC; message bodies are UTC+8. Normalise before joining |
-| Full-text search on request id | The log platform's tokeniser may split request ids, so full-text search misses them. Pull the raw time window and filter locally |
-| Dashboard traps | Bucket size, choice of denominator, `greatest()` and similar functions hide real variation. Every panel states its definition |
+| Summing a gauge over time | Summing across instances at one instant is fine (e.g. requests running across a pool); over time use max, average or last |
+| Averaging ratios | Ratios such as KV usage or cache hit rate are weighted across instances or time: hit rate = total hits ÷ total lookups |
+| Mixed time zones | Sources may use different time bases (UTC vs local); normalise before joining |
+| Full-text search on request id | The log platform's tokeniser may split ids so they are not found; pull the raw time window and filter locally |
+| Dashboards hiding problems | Bucket size, denominator choice and max-style functions can hide real variation; every panel states its definition |
 
-> Correction: "never sum a gauge" was too broad; it is "never sum a gauge over time". "Percentages only
-> max/avg" becomes "weight them across instances".
+## Lesson 9: changes outnumber failures
 
-### 2.7 Changes and configuration
-
-- A bulk dashboard rename broke an aggregate query: deleting 0731 cut an `or` clause. Export a backup
-  before editing dashboards and check with a fixed set of regression queries afterwards.
-- Retiring a group, a model and a key are three different things with three procedures (see retirement in
-  [model lifecycle](model-lifecycle.md)).
-- Key groups are maintained through the Grafana variable `key_group` plus a script, never by writing to
+- Dashboards are code: back up before editing, check with a fixed set of queries afterwards, keep a
+  version history. Bulk renames are what most often break aggregate queries.
+- Retiring a group, a model and a key are three different things with different blast radius and
+  audiences; each has its own procedure (see [model lifecycle](model-lifecycle.md)).
+- Operational groupings and config are maintained through variables and scripts, never by writing to
   the database.
-- Dashboards are versioned: every change keeps a vN backup.
 
-### 2.8 Security and compliance
+## Lesson 10: compliance shapes metering
 
-- **No prompts on disk** is a privacy red line.
-- Keys are shown with only the first 12 characters in UIs and reports.
-- Read-only database access; credentials in files with mode 600; no private IPs or secrets in skill docs.
+- Not storing prompts and answers is a privacy red line.
+- Completed requests get token counts from the backend's `usage`, unaffected. **Only requests cut off
+  before `usage` arrives need estimating**, e.g. from payload bytes or KV block counts. Such formulas are
+  calibrated per model, block size and language and never carried across environments as-is.
+- Keys are shown truncated in UIs; operations accounts have read-only database access; credentials live
+  in files with restricted permissions; no document contains internal addresses or secrets.
 
-> Correction: the outline said "no prompts on disk means tokens can only be estimated". For completed
-> requests, token counts come from the backend's `usage`, regardless of prompt storage; **only requests
-> that were cut off or failed without `usage`** need estimating (the formulas in section 4 exist for them).
+## From lessons to an operating system
 
-## 3. Five lines of work
-
-### 3.1 Close the observability gaps (top priority)
-
-- Add **metadata-only logs** to the MaaS gateway and PD proxy: `request_id / model / stream / max_tokens / prompt_tokens / status / duration / upstream_status`.
-- Turn on LiteLLM's error log (`LiteLLM_ErrorLogs` is currently empty).
-- One trace id end to end: client → ELB → LiteLLM → MaaS gateway → PD proxy → engine, passed through by every hop.
-- **Goal**: any failure located to its hop within 3 minutes.
-
-### 3.2 Error-handling SOP and SLOs
-
-- Three error tiers: client-side (400 / 401 / 403 / 429), path-side (499 / 5xx), platform-side (engine).
-- SLOs (aligned with [governance](governance.md#slos-and-alerts)):
-  - **Availability**, measured at the ELB: 1 − 5xx / all requests, target ≥ 99.9%; 4xx excluded.
-  - **Latency**: P99 TTFT and end-to-end duration, per SLA tier.
-  - **499 is a health indicator, not an SLO**: classify the known fixed wall-clock cluster (390 s)
-    separately, and alert when the remaining "unexpected 499" exceeds 2%.
-- Daily and weekly reports are already generated by a scheduled job.
-
-> Correction: the outline made "499 rate < 2%" an SLO. 499s are mostly the client's decision; as an SLO
-> the platform would carry the blame for customers' timeout settings. It is now a health indicator with
-> known causes excluded.
-
-### 3.3 Capacity and cost
-
-- **Long requests**: count requests over 300 s separately and decide whether to limit them or move them
-  to the long-context pool (see [ADR-003](adr/003-sla-tiered-pools.md)).
-- **Wasted compute**: the engine finishes requests the client already abandoned. Measured: client gone
-  at 30 s, engine ran another 69 s. Cause: cancellation is not propagated hop by hop (vLLM aborts a
-  request when a directly connected client disconnects, but every proxy in between is another place
-  where the cancellation can be swallowed). **Action**: verify propagation hop by hop with the controlled
-  experiment in section 4.
-- **Promote streaming**: it is a cost issue as much as an experience one (2.1 and 3.3 both benefit).
-- **Prefix caching**: hit rate is a first-class metric; p50 here was 88–89%.
-- **Three capacity lines together**: P throughput ceiling, D concurrency, KV watermark. With PD
-  disaggregation, P and D are planned separately (P on prompt tokens/s, D on concurrency and KV), using
-  the formula in [capacity planning](inference.md#capacity-planning).
-
-### 3.4 Reliability and known-issue tracking
-
-- Track vllm-ascend PD / KV-pool / decode-hang issues (table in 2.5), focusing on fix releases and re-tests.
-- **Fallback drills**: inject primary-model failures regularly and prove the chain works. Every observed
-  fallback has failed so far, so the first drill should happen soon.
-- Model and group changes go through checklists ([model lifecycle](model-lifecycle.md),
-  [go-live checklist](governance.md#go-live-checklist)).
-
-### 3.5 Customer success
-
-- **The 390 s script**: the platform supports longer requests (752.7 s succeeded); ask customers to check
-  their SDK timeout and egress-proxy idle timeout. Mainstream SDK defaults are a useful reference, e.g.
-  the Anthropic and OpenAI Python SDKs both default to a 10-minute timeout.
-- **Long-context practice**: stream, set timeouts explicitly, retry with backoff.
-- **Integration pattern**: give customers a "499 / 400 / 5xx self-check" sheet.
-
-## 4. Reusable assets
-
-| Asset | Use | Precondition |
+| Area | What to do | Design reference |
 |---|---|---|
-| Three dashboards (LiteLLM business / engine metrics / ELB errors) | Day-to-day operations | Panel definitions per 2.6 |
-| `vllm_req_trace.py` | Full lifecycle of a single request | Hops must share a joinable id (3.1) |
-| KV blocks to tokens: `128N − 2950` | Estimate input length with neither prompt nor `usage` | 128 is the block size; 2950 was fitted in this project. Refit for a new model, `block_size` or system prompt |
-| 3.88 bytes/token | Estimate tokens from payload size | Depends on language and JSON structure; calibrate per tenant and language |
-| Controlled experiment (control + forced disconnect) | Verify cancellation and timeout behaviour | Run on a test tenant, never on production traffic |
-| Skills `vllm-lts-ops-dashboard` / `litellm-operation-dashboard` | Captured method | No private IPs or secrets in skill docs |
+| Observability | Metadata logs at every hop; one request id end to end; measured by time-to-locate | [Architecture](architecture.md#southbound-what-a-backend-must-provide) |
+| Error handling and SLOs | Three error tiers; availability measured at the edge, 5xx only; 499 as a health indicator; automated daily and weekly reports | [Governance](governance.md#slos-and-alerts) |
+| Capacity and cost | Long requests managed separately; hop-by-hop cancellation; streaming by default; cache hit rate as a first-class metric; P, D and KV capacity read together | [Inference](inference.md) |
+| Reliability | Regular fallback drills; a version matrix for engine known issues; changes through checklists | [Model lifecycle](model-lifecycle.md), [go-live checklist](governance.md#go-live-checklist) |
+| Customer success | Timeout guidance, long-context practice, error-code self-check sheet | [Architecture](architecture.md#northbound-what-the-business-calls) |
 
-## Corrections log
-
-Changes against the original outline:
-
-| # | Where | Original | Corrected | Why |
-|---|---|---|---|---|
-| 1 | 2.1 | 390 s disconnects "not a fault" | Not a platform fault, but counted separately and managed | The engine keeps computing after disconnect; it also pollutes availability |
-| 2 | 2.2 | > 1 MB payload = context overflow | Only suspected; confirm with the error class | Bytes per token vary with language and JSON |
-| 3 | 2.3 | Fallback rule `request_model ≠ model_group` | Kept, but cross-checked with the fallback header, excluding re-pointing | The rule also counts config changes; fields change across versions |
-| 4 | 2.3 / 2.4 | 6 failed fallbacks filed as a "gap" | Raised to top reliability issue | 0% fallback success means no fallback |
-| 5 | 2.4 | "Steady-state 5xx = 0" as stability evidence | Primary path 0 5xx in 3 days; fallback path 6 5xx in 7 days | The two original statements contradicted each other |
-| 6 | 2.5 | #25169 is a "MultiConnector crash" | #25169 is an unmerged fix PR (KV-pool async-load filtering) | Checked in the vllm-ascend repository |
-| 7 | 2.5 | Track #19562 / #21486 | Both closed; confirm fix release, upgrade, re-test | State verified; #19562 was reported on kimi-k3 |
-| 8 | 2.5 | Utilisation denominator 96/200 (business assumption) | Benchmarked knee capacity | Assumptions are for planning only |
-| 9 | 2.6 | Never sum a gauge | Never sum over time; summing across instances at one instant is fine | Original was too broad |
-| 10 | 2.6 | Percentages only max/avg | Weight across instances and time | Plain averages are skewed by low-traffic instances |
-| 11 | 2.8 | No prompts stored, so tokens can only be estimated | Only cut-off or failed requests without `usage` need estimating | Completed requests carry backend `usage` |
-| 12 | 3.2 | 499 rate < 2% as an SLO | Health indicator with known causes excluded | 499s are mostly the client's decision |
-| 13 | 3.3 | Wasted compute described as a symptom only | Cause (no hop-by-hop cancellation) and a verification method added | So it can be fixed |
-| 14 | 4 | `128N − 2950` and 3.88 B/token reused as-is | Marked as project-fitted; refit per environment | Constants depend on model, block size and language |
+Reusable tooling shapes: three kinds of dashboard (gateway business, engine metrics, edge errors), a
+single-request end-to-end trace script, the controlled-experiment method (control group plus forced
+disconnect), and all of the above written up as skills so the next project can reuse them.

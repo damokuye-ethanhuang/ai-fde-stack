@@ -54,8 +54,8 @@
     {
       "id": "maas",
       "type": "external",
-      "label": "MaaS 网关",
-      "sublabel": "黑盒：无日志",
+      "label": "推理网关",
+      "sublabel": "托管 MaaS · 黑盒",
       "row": 0,
       "col": 3,
       "size": [

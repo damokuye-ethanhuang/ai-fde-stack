@@ -63,11 +63,11 @@ Prefill (P) is compute-bound; decode (D) is memory-bandwidth-bound. Splitting th
 
 | | P node | D node |
 |---|---|---|
-| Capacity measured by | Prompt tokens/s (peaks in 10 s buckets) | Concurrency and KV watermark |
+| Capacity measured by | Prompt tokens/s (peaks at the engine's stats interval) | Concurrency and KV watermark |
 | Typical risk | Long inputs queue, TTFT jitter | KV-transfer waits, hangs |
 | How to tell | By throughput profile: high prompt, near-zero generation; never by instance-name suffix | The reverse |
 
-The cost: two more hops (PD proxy, KV transfer), and any hop without logs becomes a black box. Real-project issues and metric definitions: [operations](operations.md#25-engine-and-pd-disaggregation).
+The cost: two more hops (PD proxy, KV transfer), and any hop without logs becomes a black box. Lessons from operation: [operating lessons](operations.md#lesson-7-pd-disaggregation-adds-new-failure-modes).
 
 ## Autoscaling
 

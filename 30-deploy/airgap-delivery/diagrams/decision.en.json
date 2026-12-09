@@ -12,100 +12,22 @@
   },
   "layout": {
     "mode": "grid",
-    "cellW": 200,
+    "cellW": 210,
     "cellH": 62,
-    "gapX": 70,
+    "gapX": 90,
     "gapY": 70
   },
   "components": [
     {
-      "id": "q0",
-      "type": "security",
-      "icon": "decision",
-      "label": "Internal registry exists?",
-      "sublabel": "Harbor / SWR",
-      "row": 0,
-      "col": 0,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
-      "id": "q2",
-      "type": "security",
-      "icon": "decision",
-      "label": "Long-lived deployment?",
-      "sublabel": "more than a POC",
-      "row": 1,
-      "col": 0,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
-      "id": "t1",
-      "type": "backend",
-      "icon": "success",
-      "label": "Option 1",
-      "sublabel": "import on nodes, POC only",
-      "row": 2,
-      "col": 0,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
-      "id": "t2c",
-      "type": "backend",
-      "icon": "success",
-      "label": "Option 2",
-      "sublabel": "bring a registry: Zarf / Hauler",
-      "row": 1,
-      "col": 1,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
       "id": "q4",
       "type": "security",
       "icon": "decision",
-      "label": "Must use their platform?",
-      "sublabel": "central release rule",
-      "row": 1,
-      "col": 2,
+      "label": "Must use their release platform?",
+      "sublabel": "vendor kept away from prod",
+      "row": 0,
+      "col": 0,
       "size": [
-        200,
-        62
-      ]
-    },
-    {
-      "id": "t4",
-      "type": "backend",
-      "icon": "success",
-      "label": "Option 4",
-      "sublabel": "plug into customer CI/CD",
-      "row": 1,
-      "col": 3,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
-      "id": "q3",
-      "type": "security",
-      "icon": "decision",
-      "label": "Many envs + platform team?",
-      "sublabel": "frequent upgrades",
-      "row": 2,
-      "col": 2,
-      "size": [
-        200,
+        210,
         62
       ]
     },
@@ -114,52 +36,58 @@
       "type": "backend",
       "icon": "success",
       "label": "Option 3",
-      "sublabel": "in-network GitOps",
-      "row": 2,
-      "col": 3,
+      "sublabel": "deliver into customer CI/CD",
+      "row": 0,
+      "col": 1,
       "size": [
-        200,
+        210,
         62
       ]
     },
     {
-      "id": "t2b",
+      "id": "q3",
+      "type": "security",
+      "icon": "decision",
+      "label": "Many envs, frequent upgrades?",
+      "sublabel": "and someone runs GitOps",
+      "row": 1,
+      "col": 0,
+      "size": [
+        210,
+        62
+      ]
+    },
+    {
+      "id": "t2",
       "type": "backend",
       "icon": "success",
-      "label": "Option 2 (recommended)",
-      "sublabel": "internal registry + Helm",
-      "row": 3,
-      "col": 2,
+      "label": "Option 2",
+      "sublabel": "in-network GitOps",
+      "row": 1,
+      "col": 1,
       "size": [
-        200,
+        210,
+        62
+      ]
+    },
+    {
+      "id": "t1",
+      "type": "backend",
+      "icon": "success",
+      "label": "Option 1 (recommended)",
+      "sublabel": "internal registry + Helm",
+      "row": 2,
+      "col": 0,
+      "size": [
+        210,
         62
       ]
     }
   ],
   "connections": [
     {
-      "from": "q0",
-      "to": "q2",
-      "label": "no"
-    },
-    {
-      "from": "q0",
-      "to": "q4",
-      "label": "yes"
-    },
-    {
-      "from": "q2",
-      "to": "t1",
-      "label": "no"
-    },
-    {
-      "from": "q2",
-      "to": "t2c",
-      "label": "yes"
-    },
-    {
       "from": "q4",
-      "to": "t4",
+      "to": "t3",
       "label": "yes"
     },
     {
@@ -169,12 +97,12 @@
     },
     {
       "from": "q3",
-      "to": "t3",
+      "to": "t2",
       "label": "yes"
     },
     {
       "from": "q3",
-      "to": "t2b",
+      "to": "t1",
       "label": "no",
       "variant": "emphasis"
     }

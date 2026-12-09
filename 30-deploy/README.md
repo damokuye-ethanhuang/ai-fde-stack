@@ -57,7 +57,7 @@ bash install-k3s-worker.sh <MASTER_IP>           # worker
 The join token is generated per download and written to `run/k3s-token` — never hard-coded, never
 committed.
 
-Deploying onto a customer's internal Kubernetes with no internet: a reusable delivery directory, four options and which to pick, using LiteLLM as the example:
+Deploying onto a customer's internal Kubernetes with no internet: a reusable delivery directory, three options and which to pick, using LiteLLM as the example:
 [deploying onto a customer's internal K8s](airgap-delivery/README.md).
 
 ## Security baseline

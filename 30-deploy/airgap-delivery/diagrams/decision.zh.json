@@ -14,96 +14,18 @@
     "mode": "grid",
     "cellW": 180,
     "cellH": 62,
-    "gapX": 70,
+    "gapX": 90,
     "gapY": 70
   },
   "components": [
     {
-      "id": "q0",
-      "type": "security",
-      "icon": "decision",
-      "label": "内网有镜像仓库？",
-      "sublabel": "Harbor / SWR",
-      "row": 0,
-      "col": 0,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "q2",
-      "type": "security",
-      "icon": "decision",
-      "label": "要长期运行？",
-      "sublabel": "不只是 POC",
-      "row": 1,
-      "col": 0,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "t1",
-      "type": "backend",
-      "icon": "success",
-      "label": "方案一",
-      "sublabel": "逐节点导入，仅限 POC",
-      "row": 2,
-      "col": 0,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "t2c",
-      "type": "backend",
-      "icon": "success",
-      "label": "方案二",
-      "sublabel": "用 Zarf / Hauler 带仓库",
-      "row": 1,
-      "col": 1,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
       "id": "q4",
       "type": "security",
       "icon": "decision",
-      "label": "必须走客户平台？",
-      "sublabel": "统一发布规定",
-      "row": 1,
-      "col": 2,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "t4",
-      "type": "backend",
-      "icon": "success",
-      "label": "方案四",
-      "sublabel": "接入客户 CI/CD",
-      "row": 1,
-      "col": 3,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
-      "id": "q3",
-      "type": "security",
-      "icon": "decision",
-      "label": "环境多且有平台团队？",
-      "sublabel": "升级频繁",
-      "row": 2,
-      "col": 2,
+      "label": "必须走客户发布平台？",
+      "sublabel": "供应商不能碰生产",
+      "row": 0,
+      "col": 0,
       "size": [
         180,
         62
@@ -114,22 +36,48 @@
       "type": "backend",
       "icon": "success",
       "label": "方案三",
-      "sublabel": "内网 GitOps",
-      "row": 2,
-      "col": 3,
+      "sublabel": "交付到客户 CI/CD",
+      "row": 0,
+      "col": 1,
       "size": [
         180,
         62
       ]
     },
     {
-      "id": "t2b",
+      "id": "q3",
+      "type": "security",
+      "icon": "decision",
+      "label": "环境多且升级频繁？",
+      "sublabel": "且有人维护 GitOps",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "t2",
       "type": "backend",
       "icon": "success",
-      "label": "方案二（推荐）",
+      "label": "方案二",
+      "sublabel": "内网 GitOps",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "t1",
+      "type": "backend",
+      "icon": "success",
+      "label": "方案一（推荐）",
       "sublabel": "内网仓库 + Helm",
-      "row": 3,
-      "col": 2,
+      "row": 2,
+      "col": 0,
       "size": [
         180,
         62
@@ -138,28 +86,8 @@
   ],
   "connections": [
     {
-      "from": "q0",
-      "to": "q2",
-      "label": "没有"
-    },
-    {
-      "from": "q0",
-      "to": "q4",
-      "label": "有"
-    },
-    {
-      "from": "q2",
-      "to": "t1",
-      "label": "否"
-    },
-    {
-      "from": "q2",
-      "to": "t2c",
-      "label": "是"
-    },
-    {
       "from": "q4",
-      "to": "t4",
+      "to": "t3",
       "label": "是"
     },
     {
@@ -169,12 +97,12 @@
     },
     {
       "from": "q3",
-      "to": "t3",
+      "to": "t2",
       "label": "是"
     },
     {
       "from": "q3",
-      "to": "t2b",
+      "to": "t1",
       "label": "否",
       "variant": "emphasis"
     }

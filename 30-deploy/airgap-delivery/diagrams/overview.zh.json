@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "离线部署全景：构建侧 → 跨越隔离 → 客户侧",
+    "output": "overview.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 80,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "ci",
+      "type": "backend",
+      "label": "CI 流水线",
+      "sublabel": "构建 · 扫描 · SBOM · 签名",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg1",
+      "type": "database",
+      "label": "公司镜像仓库",
+      "sublabel": "镜像 + chart",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "pkg",
+      "type": "backend",
+      "label": "离线包",
+      "sublabel": "镜像 · chart · values · 校验和",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "media",
+      "type": "external",
+      "label": "介质 / 光闸",
+      "sublabel": "U 盘 · 摆渡机 · 单向传输",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "scan",
+      "type": "security",
+      "label": "客户安全检查",
+      "sublabel": "杀毒 · sha256 · 审批",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "bastion",
+      "type": "security",
+      "label": "跳板机",
+      "sublabel": "kubectl · helm · skopeo",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg2",
+      "type": "database",
+      "label": "内网镜像仓库",
+      "sublabel": "SWR / Harbor",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "CCE / K8s 集群",
+      "sublabel": "小规模现场：K3s",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "① 构建侧（有网）",
+      "wraps": [
+        "ci",
+        "reg1",
+        "pkg"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "② 跨越隔离（人工 / 单向）",
+      "wraps": [
+        "media",
+        "scan"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "③ 客户内网（无外网）",
+      "wraps": [
+        "bastion",
+        "reg2",
+        "k8s"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "ci",
+      "to": "reg1",
+      "label": "推送制品"
+    },
+    {
+      "from": "reg1",
+      "to": "pkg",
+      "label": "打包"
+    },
+    {
+      "from": "pkg",
+      "to": "media",
+      "label": "拷出",
+      "variant": "emphasis"
+    },
+    {
+      "from": "media",
+      "to": "scan",
+      "label": "送检",
+      "variant": "security"
+    },
+    {
+      "from": "scan",
+      "to": "bastion",
+      "label": "放行",
+      "variant": "emphasis"
+    },
+    {
+      "from": "bastion",
+      "to": "reg2",
+      "label": "推镜像"
+    },
+    {
+      "from": "bastion",
+      "to": "k8s",
+      "label": "安装 / 升级",
+      "variant": "emphasis"
+    },
+    {
+      "from": "k8s",
+      "to": "reg2",
+      "label": "拉镜像",
+      "variant": "dashed"
+    }
+  ]
+}

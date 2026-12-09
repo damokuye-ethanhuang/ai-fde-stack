@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Option 2: internal registry + bastion, step by step",
+    "output": "seq.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "eng",
+      "type": "external",
+      "label": "Delivery engineer",
+      "sublabel": "on site"
+    },
+    {
+      "id": "jump",
+      "type": "security",
+      "label": "Bastion",
+      "sublabel": "customer network"
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "Internal registry",
+      "sublabel": "SWR / Harbor"
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "CCE / K8s",
+      "sublabel": "cluster"
+    }
+  ],
+  "segments": [
+    {
+      "from": 165,
+      "to": 260,
+      "label": "Images in"
+    },
+    {
+      "from": 270,
+      "to": 365,
+      "label": "Install"
+    },
+    {
+      "from": 375,
+      "to": 445,
+      "label": "Verify"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "eng",
+      "to": "jump",
+      "y": 180,
+      "label": "copy bundle in, sha256sum -c",
+      "variant": "default"
+    },
+    {
+      "id": "m2",
+      "from": "jump",
+      "to": "reg",
+      "y": 210,
+      "label": "push images (skopeo / docker push)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m3",
+      "from": "reg",
+      "to": "jump",
+      "y": 240,
+      "label": "read manifest back, digests match",
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "jump",
+      "to": "k8s",
+      "y": 285,
+      "label": "namespace + imagePullSecret",
+      "variant": "security"
+    },
+    {
+      "id": "m5",
+      "from": "jump",
+      "to": "k8s",
+      "y": 315,
+      "label": "helm upgrade --install",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m6",
+      "from": "k8s",
+      "to": "reg",
+      "y": 345,
+      "label": "nodes pull on demand",
+      "variant": "dashed"
+    },
+    {
+      "id": "m7",
+      "from": "jump",
+      "to": "k8s",
+      "y": 395,
+      "label": "smoke test: call the service",
+      "variant": "default"
+    },
+    {
+      "id": "m8",
+      "from": "k8s",
+      "to": "eng",
+      "y": 425,
+      "label": "pass: delivery done",
+      "variant": "return"
+    }
+  ]
+}

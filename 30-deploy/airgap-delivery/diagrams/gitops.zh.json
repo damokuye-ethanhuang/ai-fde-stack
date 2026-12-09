@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "方案三：客户内网里的 GitOps",
+    "output": "gitops.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 90,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "pkg",
+      "type": "external",
+      "label": "离线包",
+      "sublabel": "已过网闸",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "内网仓库",
+      "sublabel": "SWR / Harbor",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "git",
+      "type": "database",
+      "label": "内网 Git",
+      "sublabel": "chart + 各环境 values",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "argo",
+      "type": "backend",
+      "label": "Argo CD",
+      "sublabel": "渲染 Helm · 漂移检测",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "k8s",
+      "type": "cloud",
+      "label": "CCE / K8s 集群",
+      "sublabel": "多个环境",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ops",
+      "type": "security",
+      "label": "客户运维",
+      "sublabel": "告警与审批",
+      "row": 2,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "客户内网（无外网）",
+      "wraps": [
+        "reg",
+        "git",
+        "argo",
+        "k8s",
+        "ops"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "pkg",
+      "to": "reg",
+      "label": "推镜像"
+    },
+    {
+      "from": "pkg",
+      "to": "git",
+      "label": "提交配置",
+      "variant": "emphasis"
+    },
+    {
+      "from": "git",
+      "to": "argo",
+      "label": "监听变更"
+    },
+    {
+      "from": "argo",
+      "to": "k8s",
+      "label": "同步应用",
+      "variant": "emphasis"
+    },
+    {
+      "from": "k8s",
+      "to": "reg",
+      "label": "拉镜像",
+      "variant": "dashed"
+    },
+    {
+      "from": "argo",
+      "to": "ops",
+      "label": "漂移告警",
+      "variant": "security"
+    }
+  ]
+}

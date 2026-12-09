@@ -82,7 +82,7 @@
 | L7-02 | Pod 与网络安全基线 | [中文](30-deploy/security/baseline.zh-CN.md) · [EN](30-deploy/security/baseline.md) | ✅ |
 | L7-03 | 气隙环境下的不停机升级 | — | 📝 |
 | L7-04 | 复盘：流式响应卡在半路 | — | 📝 |
-| L7-05 | 离线环境的容器化应用交付：Helm、镜像仓库、GitOps 与 K3s 兼容 | [中文](30-deploy/airgap-delivery/README.zh-CN.md) · [EN](30-deploy/airgap-delivery/README.md) | ✅ |
+| L7-05 | 离线环境的容器化应用部署：四种方案、优劣与推荐（CCE、K3s） | [中文](30-deploy/airgap-delivery/README.zh-CN.md) · [EN](30-deploy/airgap-delivery/README.md) | ✅ |
 
 ## L8 成本与组织
 

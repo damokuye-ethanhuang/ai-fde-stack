@@ -60,6 +60,8 @@ secret reference; gates 2 and 3 apply to them as well.
 
 ## Five gates
 
+![](diagrams/release.en.svg)
+
 | # | Gate | Checks | On failure |
 |---|---|---|---|
 | 1 | Static | Schema valid; name free; image and weight locations internal; prices set | Merge rejected |

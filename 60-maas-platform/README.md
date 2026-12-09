@@ -22,6 +22,8 @@ are, what the interfaces promise, and what each choice costs. The deployable par
 
 ## Architecture
 
+![](diagrams/overview.en.svg)
+
 Four layers, each doing one thing:
 
 | Layer | Responsibility | Components | Does not |

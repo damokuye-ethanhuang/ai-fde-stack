@@ -56,7 +56,7 @@
       "type": "database",
       "label": "PostgreSQL + Redis",
       "sublabel": "Key · 用量 · 限流计数",
-      "row": 2,
+      "row": 1,
       "col": 2,
       "size": [
         180,
@@ -68,7 +68,7 @@
       "type": "backend",
       "label": "控制面",
       "sublabel": "注册表 · 发布 · 租户 · 出账",
-      "row": 2,
+      "row": 1,
       "col": 0,
       "size": [
         180,
@@ -80,7 +80,7 @@
       "type": "database",
       "label": "Git 声明",
       "sublabel": "模型 · 租户 · 网关配置",
-      "row": 1,
+      "row": 0,
       "col": 0,
       "size": [
         180,
@@ -140,8 +140,8 @@
       "type": "backend",
       "label": "可观测",
       "sublabel": "网关 · 引擎 · DCGM · 成本",
-      "row": 3,
-      "col": 3,
+      "row": 4,
+      "col": 1,
       "size": [
         180,
         62

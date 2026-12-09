@@ -71,6 +71,25 @@ design document and to an output someone can accept or reject.
 | Multi-tenant API governance: routing, quotas and capacity by latency, availability and cost | [Governance](governance.md#sla-tiers-and-routing), [capacity planning](inference.md#capacity-planning) | SLA tier table, capacity formula and worked example |
 | Plus: shared GPU pools, heterogeneous compute, cost-reduction evidence | [ADR-003](adr/003-sla-tiered-pools.md), [heterogeneous compute](inference.md#heterogeneous-compute) | Pool design, heterogeneity boundary, cost method |
 
+## From operating lessons to product capabilities
+
+An operating lesson is "a person fixes it afterwards"; a product capability is "the platform does it by
+default". For each [operating lesson](operations.md), ask: without a person, what must the platform build
+in to do this automatically? The answer is the feature.
+
+| # | Operating lesson | Product capability | Module | Phase |
+|---|---|---|---|---|
+| 1 | A hop without logs is hardest to debug | **End-to-end tracing**: request id injected and passed through every hop; one lookup shows each hop's latency and status | Gateway, southbound contract, console | P0 |
+| 2 | Separate platform faults from client behaviour | **Error attribution**: every error tagged client / path / platform; availability reports exclude client disconnects automatically | Gateway plugin, reports | P1 |
+| 3 | Tier error codes so customers self-serve | **Developer self-diagnosis**: error handbook in the console; tenants see their own error mix and next steps | Tenant portal | P1 |
+| 4 | An unrehearsed fallback does not exist | **Fallback health**: scheduled drills and probes of fallback targets; each chain marked verified / unverified | Control plane | P1 |
+| 5 | Empty response in zero time never reached the engine | **Upstream connectivity probe**: a direct check after every deployment or change; no traffic until it passes | Release gate 2 | P2 |
+| 6 | Cancellation must reach the engine | **Cancellation propagation and waste metering**: mandatory in the contract; compute spent after the client left is metered separately | Southbound contract, cost dashboard | P2 |
+| 7 | PD disaggregation adds failure modes | **Inference-topology awareness**: P/D roles detected automatically; P, D and KV capacity shown together; requests stuck in one state detected | Inference monitoring, capacity planning | P3 |
+| 8 | Metric definitions beat metric count | **Built-in metric semantics**: TTFT, availability, hit rate defined once by the platform, aggregation included; dashboards do not compute their own | Observability platform | P0 |
+| 9 | Changes outnumber failures | **Change as configuration**: retiring models, groups and keys goes through declarations and approval, with impact analysis and one-step rollback | Control plane, release pipeline | P2 |
+| 10 | Compliance shapes metering | **Privacy-first metering**: no content stored by default; requests without usage estimated by a calibrated model and labelled as estimates | Gateway, billing | P1 |
+
 ## Principles
 
 1. **Buy the gateway, don't build it.** Auth, quotas, routing and fallback use LiteLLM's native
@@ -87,10 +106,10 @@ design document and to an output someone can accept or reject.
 
 ## Phased roadmap
 
-| Phase | Goal | Exit criteria |
-|---|---|---|
-| P0 Baseline | HA gateway live, external APIs behind it, tenants and keys issued | One app per business unit onboarded; gateway availability ≥ 99.9% |
-| P1 Governance | Budgets, limits, SLA routing, monthly bills | Per-tenant monthly bill; false-positive throttling < 0.1% |
-| P2 Self-hosted inference | vLLM pool live; private models go through the release pipeline | Registration to GA ≤ 3 working days |
-| P3 Optimisation | Three profiles, queue-depth autoscaling, benchmark baselines | Unit cost has a baseline and a monthly trend; GPU utilisation has a target |
-| P4 Scale | Multi-cluster / heterogeneous compute, cross-zone failover | Drill record: one zone down, interactive traffic unaffected |
+| Phase | Goal | Built-in operating capabilities | Exit criteria |
+|---|---|---|---|
+| P0 Baseline | HA gateway live, external APIs behind it, tenants and keys issued | End-to-end tracing, built-in metric semantics | One app per business unit onboarded; gateway availability ≥ 99.9% |
+| P1 Governance | Budgets, limits, SLA routing, monthly bills | Error attribution, self-diagnosis, fallback health, privacy-first metering | Per-tenant monthly bill; false-positive throttling < 0.1% |
+| P2 Self-hosted inference | vLLM pool live; private models go through the release pipeline | Upstream connectivity probe, cancellation and waste metering, change as configuration | Registration to GA ≤ 3 working days |
+| P3 Optimisation | Three profiles, queue-depth autoscaling, benchmark baselines | Inference-topology awareness | Unit cost has a baseline and a monthly trend; GPU utilisation has a target |
+| P4 Scale | Multi-cluster / heterogeneous compute, cross-zone failover | All of the above, uniform across clusters | Drill record: one zone down, interactive traffic unaffected |

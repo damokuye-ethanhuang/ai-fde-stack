@@ -166,3 +166,5 @@ Practices learned in operation:
 Reusable tooling shapes: three kinds of dashboard (gateway business, engine metrics, edge errors), a
 single-request end-to-end trace script, the controlled-experiment method (control group plus forced
 disconnect), and all of the above written up as skills so the next project can reuse them.
+
+How these lessons become default platform capabilities, and in which phase: [from operating lessons to product capabilities](README.md#from-operating-lessons-to-product-capabilities) in the overview.

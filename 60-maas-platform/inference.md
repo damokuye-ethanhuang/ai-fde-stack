@@ -57,6 +57,18 @@ On an 80 GB GPU, weights take about 16 GB (BF16); with `gpu_memory_utilization=0
 once**. That is why long-context gets its own pool and a small `max_num_seqs`; an FP8 KV cache roughly
 doubles the figure.
 
+## Prefill/decode disaggregation
+
+Prefill (P) is compute-bound; decode (D) is memory-bandwidth-bound. Splitting them onto different instances lets each scale and be tuned on its own, at the cost of KV transfer and one more proxy.
+
+| | P node | D node |
+|---|---|---|
+| Capacity measured by | Prompt tokens/s (peaks in 10 s buckets) | Concurrency and KV watermark |
+| Typical risk | Long inputs queue, TTFT jitter | KV-transfer waits, hangs |
+| How to tell | By throughput profile: high prompt, near-zero generation; never by instance-name suffix | The reverse |
+
+The cost: two more hops (PD proxy, KV transfer), and any hop without logs becomes a black box. Real-project issues and metric definitions: [operations](operations.md#25-engine-and-pd-disaggregation).
+
 ## Autoscaling
 
 | Signal | Use it? | Why |

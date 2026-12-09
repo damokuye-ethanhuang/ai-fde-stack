@@ -77,6 +77,8 @@ How it lands:
 | GPU | Utilisation, memory, temperature, XID errors, NVLink errors | DCGM Exporter |
 | Business | Tokens and cost per tenant, budget burn rate | Usage table |
 
+Aggregation rules (when gauges can be summed, how to weight percentages, time zones) and the seven-hop isolation method from a real project: [operations](operations.md).
+
 Metric definitions and common traps: [gateway metrics](../30-deploy/gateway-metrics/README.md);
 gateway instrumentation: [LiteLLM instrumentation](../30-deploy/litellm-instrumentation/README.md).
 
@@ -91,6 +93,7 @@ Alerts are only for things a person must act on now; everything else goes on a d
 | All deployments cooling down | Every deployment of a logical model in cooldown | Page | Is fallback working? Is the backend down as a whole? |
 | Budget burn anomaly | Tenant's daily spend > 3× its 7-day mean | Ticket | Contact the tenant: runaway script or leaked key |
 | GPU XID errors | Any | Ticket | Drain the node, report hardware |
+| Unexpected 499 | 499 share > 2% after excluding known client fixed timeouts | Ticket | Concentrated in one tenant or egress? 499 never counts against the availability SLO |
 | KV cache full | > 95% for 15 min | Ticket | Tune `max_num_seqs` or scale; long-context traffic may have leaked into the interactive pool |
 
 ## Fallback and failover

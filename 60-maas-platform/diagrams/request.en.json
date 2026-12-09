@@ -47,28 +47,28 @@
   ],
   "segments": [
     {
-      "from": 170,
-      "to": 236,
+      "from": 200,
+      "to": 256,
       "label": "edge"
     },
     {
-      "from": 238,
-      "to": 304,
+      "from": 270,
+      "to": 326,
       "label": "policy"
     },
     {
-      "from": 306,
-      "to": 406,
+      "from": 340,
+      "to": 424,
       "label": "inference"
     },
     {
-      "from": 408,
-      "to": 474,
+      "from": 438,
+      "to": 494,
       "label": "fallback"
     },
     {
-      "from": 476,
-      "to": 510,
+      "from": 508,
+      "to": 564,
       "label": "metering"
     }
   ],
@@ -77,7 +77,7 @@
       "id": "m0",
       "from": "app",
       "to": "env",
-      "y": 185,
+      "y": 215,
       "label": "POST /v1/chat/completions",
       "variant": "emphasis"
     },
@@ -85,7 +85,7 @@
       "id": "m1",
       "from": "env",
       "to": "gw",
-      "y": 219,
+      "y": 243,
       "label": "TLS · WAF · global limit → forward",
       "variant": "default"
     },
@@ -93,7 +93,7 @@
       "id": "m2",
       "from": "gw",
       "to": "st",
-      "y": 253,
+      "y": 285,
       "label": "validate key, load tenant policy",
       "variant": "security"
     },
@@ -101,7 +101,7 @@
       "id": "m3",
       "from": "st",
       "to": "gw",
-      "y": 287,
+      "y": 313,
       "label": "budget / RPM / TPM left",
       "variant": "return"
     },
@@ -109,7 +109,7 @@
       "id": "m4",
       "from": "gw",
       "to": "vllm",
-      "y": 321,
+      "y": 355,
       "label": "pick deployment (skip cooldown)",
       "variant": "emphasis"
     },
@@ -117,7 +117,7 @@
       "id": "m5",
       "from": "vllm",
       "to": "gw",
-      "y": 355,
+      "y": 383,
       "label": "SSE token stream",
       "variant": "return"
     },
@@ -125,7 +125,7 @@
       "id": "m6",
       "from": "gw",
       "to": "app",
-      "y": 389,
+      "y": 411,
       "label": "streamed response",
       "variant": "return"
     },
@@ -133,7 +133,7 @@
       "id": "m7",
       "from": "gw",
       "to": "ext",
-      "y": 423,
+      "y": 453,
       "label": "on failure: retry → group → fallback",
       "variant": "dashed"
     },
@@ -141,7 +141,7 @@
       "id": "m8",
       "from": "ext",
       "to": "gw",
-      "y": 457,
+      "y": 481,
       "label": "external model answers (authorised tenants)",
       "variant": "return"
     },
@@ -149,7 +149,7 @@
       "id": "m9",
       "from": "gw",
       "to": "st",
-      "y": 491,
+      "y": 523,
       "label": "async usage write (tokens · cost · latency)",
       "variant": "dashed"
     }

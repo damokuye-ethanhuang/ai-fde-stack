@@ -6,28 +6,9 @@
 
 ## Layers and boundaries
 
-```
-Business apps (R&D / manufacturing / supply chain)
-        │  OpenAI-compatible API + app key
-        ▼
-┌─ Edge ── Envoy Gateway ───────────────────────────────┐
-│  TLS · WAF · IP allow-list · global limit · header list │
-└───────────────────────────┬───────────────────────────┘
-                            ▼
-┌─ Model gateway ── LiteLLM Proxy × N ──────────────────┐      ┌─ Control plane ────────┐
-│  auth → tenant policy → budget/RPM/TPM → route → retry │◀─────│ model registry · tenants│
-│  async metering                   PostgreSQL · Redis   │      │ releases · billing      │
-└───────────────┬──────────────────────────┬────────────┘      └──────────┬─────────────┘
-                ▼                          ▼                              │ GitOps
-┌─ Inference (self-hosted) ── K8s GPU ─┐  ┌─ External APIs ─┐             │
-│ interactive · long-context · batch    │  │ cloud MaaS etc. │◀────────────┘
-│ vLLM / SGLang · queue-depth scaling   │  └─────────────────┘
-└───────────────────────────────────────┘
-   Observability: gateway · engine · GPU · usage and cost (across all layers)
-```
+![](diagrams/overview.en.svg)
 
-> The Archify source of this diagram is in [`diagrams/`](diagrams/); the exported SVG replaces
-> the sketch above.
+> Diagrams are generated with [Archify](https://github.com/tt-a1i/archify); sources are the `*.json` files in [`diagrams/`](diagrams/). Edit the JSON, then re-run `archify finalize` and `export-svg`.
 
 Each boundary is defined by what the layer does **not** know, which drifts less than a list of what
 it does:
@@ -98,6 +79,8 @@ gateway; that is one reason they sit in the fallback chain rather than the prima
   frequent and low-impact, so it is self-service.
 
 ## The path of one request
+
+![](diagrams/request.en.svg)
 
 ```
 1  App ──HTTPS──▶ Envoy: TLS, WAF, global limit (by source IP / path)

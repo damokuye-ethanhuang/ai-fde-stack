@@ -47,28 +47,28 @@
   ],
   "segments": [
     {
-      "from": 170,
-      "to": 236,
+      "from": 200,
+      "to": 256,
       "label": "接入"
     },
     {
-      "from": 238,
-      "to": 304,
+      "from": 270,
+      "to": 326,
       "label": "策略"
     },
     {
-      "from": 306,
-      "to": 406,
+      "from": 340,
+      "to": 424,
       "label": "推理"
     },
     {
-      "from": 408,
-      "to": 474,
+      "from": 438,
+      "to": 494,
       "label": "降级"
     },
     {
-      "from": 476,
-      "to": 510,
+      "from": 508,
+      "to": 564,
       "label": "记账"
     }
   ],
@@ -77,7 +77,7 @@
       "id": "m0",
       "from": "app",
       "to": "env",
-      "y": 185,
+      "y": 215,
       "label": "POST /v1/chat/completions",
       "variant": "emphasis"
     },
@@ -85,7 +85,7 @@
       "id": "m1",
       "from": "env",
       "to": "gw",
-      "y": 219,
+      "y": 243,
       "label": "TLS · WAF · 全局限流 → 转发",
       "variant": "default"
     },
@@ -93,7 +93,7 @@
       "id": "m2",
       "from": "gw",
       "to": "st",
-      "y": 253,
+      "y": 285,
       "label": "校验 Key、读租户策略",
       "variant": "security"
     },
@@ -101,7 +101,7 @@
       "id": "m3",
       "from": "st",
       "to": "gw",
-      "y": 287,
+      "y": 313,
       "label": "预算 / RPM / TPM 余量",
       "variant": "return"
     },
@@ -109,7 +109,7 @@
       "id": "m4",
       "from": "gw",
       "to": "vllm",
-      "y": 321,
+      "y": 355,
       "label": "选部署（跳过冷却中的）",
       "variant": "emphasis"
     },
@@ -117,7 +117,7 @@
       "id": "m5",
       "from": "vllm",
       "to": "gw",
-      "y": 355,
+      "y": 383,
       "label": "SSE 流式 token",
       "variant": "return"
     },
@@ -125,7 +125,7 @@
       "id": "m6",
       "from": "gw",
       "to": "app",
-      "y": 389,
+      "y": 411,
       "label": "流式返回",
       "variant": "return"
     },
@@ -133,7 +133,7 @@
       "id": "m7",
       "from": "gw",
       "to": "ext",
-      "y": 423,
+      "y": 453,
       "label": "失败：重试 → 同组 → 降级组",
       "variant": "dashed"
     },
@@ -141,7 +141,7 @@
       "id": "m8",
       "from": "ext",
       "to": "gw",
-      "y": 457,
+      "y": 481,
       "label": "外部模型返回（仅授权租户）",
       "variant": "return"
     },
@@ -149,7 +149,7 @@
       "id": "m9",
       "from": "gw",
       "to": "st",
-      "y": 491,
+      "y": 523,
       "label": "异步写用量（token · 成本 · 延迟）",
       "variant": "dashed"
     }

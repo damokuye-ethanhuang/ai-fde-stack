@@ -11,8 +11,9 @@
     "mode": "grid",
     "cellW": 180,
     "cellH": 62,
-    "gapX": 80,
-    "gapY": 70
+    "gapX": 60,
+    "gapY": 70,
+    "cols": 5
   },
   "components": [
     {
@@ -68,8 +69,8 @@
       "type": "security",
       "label": "Canary",
       "sublabel": "gate 5: 5% → 25% → 50% → 100%",
-      "row": 1,
-      "col": 3,
+      "row": 0,
+      "col": 4,
       "size": [
         180,
         62
@@ -81,7 +82,7 @@
       "label": "GA",
       "sublabel": "all authorised tenants",
       "row": 1,
-      "col": 2,
+      "col": 4,
       "size": [
         180,
         62
@@ -93,7 +94,7 @@
       "label": "Rollback",
       "sublabel": "weight to 0 · minutes",
       "row": 1,
-      "col": 1,
+      "col": 3,
       "size": [
         180,
         62
@@ -105,7 +106,7 @@
       "label": "Deprecate → retire",
       "sublabel": "30 days' notice",
       "row": 2,
-      "col": 2,
+      "col": 4,
       "size": [
         180,
         62

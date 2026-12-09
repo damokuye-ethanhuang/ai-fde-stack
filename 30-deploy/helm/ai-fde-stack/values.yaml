@@ -7,7 +7,7 @@ replicaCount: 2
 
 image:
   repository: ai-fde-stack
-  tag: "2.1.0"          # never `latest` in a customer environment
+  tag: "2.1.1"          # never `latest` in a customer environment
   pullPolicy: IfNotPresent
 
 # Secrets are rendered into a Secret object when `secrets.create` is true.
@@ -16,7 +16,7 @@ secrets:
   create: true
   existingSecret: ""
   litellmApiKey: "CHANGE_ME"
-  databaseUrl: "postgresql://feishu:CHANGE_ME@ai-fde-stack-postgres:5432/agent"
+  databaseUrl: "postgresql://agent:CHANGE_ME@ai-fde-stack-postgres:5432/agent"
   adminToken: "CHANGE_ME"      # required to use /admin; leave empty to keep /admin closed
   tavilyApiKey: ""
 
@@ -24,7 +24,7 @@ postgresql:
   enabled: true
   image: postgres:16-alpine
   database: agent
-  username: feishu
+  username: agent
   password: "CHANGE_ME"
   storageSize: 10Gi
   storageClass: "local-path"

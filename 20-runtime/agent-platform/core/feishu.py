@@ -1,7 +1,7 @@
 """
-🦞 飞书 MCP 工具集成 - 连接 Feishu Skills 到 Agent Platform
+飞书适配器 - 把飞书开放 API 包装成工具（尚未接入 tools.py 的工具注册表）
 
-通过 MCP 协议调用飞书开放 API，让 Agent 能直接操作飞书。
+直接通过 HTTP 调用飞书开放 API（不是 MCP），让 Agent 能操作飞书。
 """
 
 import os

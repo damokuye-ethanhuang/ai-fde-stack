@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "MaaS 平台总体架构：接入层 → 模型网关 → 推理层，控制面不在请求路径上",
+    "title": "MaaS 平台总体架构：请求路径上只有一个网关（LiteLLM），控制面不在请求路径上",
     "output": "overview.zh.html",
     "locale": "zh-CN",
     "quality_profile": "showcase"
@@ -28,22 +28,10 @@
       ]
     },
     {
-      "id": "env",
-      "type": "security",
-      "label": "Envoy Gateway",
-      "sublabel": "TLS · WAF · 全局限流",
-      "row": 1,
-      "col": 1,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
       "id": "gw",
       "type": "backend",
-      "label": "LiteLLM 模型网关",
-      "sublabel": "鉴权 · 配额 · 路由 · 降级",
+      "label": "LiteLLM 模型网关（唯一网关）",
+      "sublabel": "入口检查 · 鉴权 · 配额 · 路由 · 降级",
       "row": 2,
       "col": 1,
       "size": [
@@ -161,7 +149,6 @@
       "kind": "security-group",
       "label": "数据面",
       "wraps": [
-        "env",
         "gw",
         "db"
       ]
@@ -179,14 +166,9 @@
   "connections": [
     {
       "from": "biz",
-      "to": "env",
-      "label": "OpenAI 兼容 API + 应用 Key",
-      "variant": "emphasis"
-    },
-    {
-      "from": "env",
       "to": "gw",
-      "label": "转发"
+      "label": "HTTPS · OpenAI 兼容 API（经 L4 负载均衡）",
+      "variant": "emphasis"
     },
     {
       "from": "gw",

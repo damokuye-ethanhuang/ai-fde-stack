@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "一次请求的链路：鉴权和计数都在 Redis，用量异步写入",
+    "title": "一次请求的链路：只经过一个网关，鉴权和计数在 Redis，用量异步写入",
     "output": "request.zh.html",
     "locale": "zh-CN",
     "quality_profile": "showcase"
@@ -13,12 +13,6 @@
       "type": "frontend",
       "label": "业务应用",
       "sublabel": "应用 Key"
-    },
-    {
-      "id": "env",
-      "type": "security",
-      "label": "Envoy",
-      "sublabel": "接入层"
     },
     {
       "id": "gw",
@@ -48,27 +42,22 @@
   "segments": [
     {
       "from": 200,
-      "to": 256,
-      "label": "接入"
+      "to": 284,
+      "label": "入口与策略"
     },
     {
-      "from": 270,
-      "to": 326,
-      "label": "策略"
-    },
-    {
-      "from": 340,
-      "to": 424,
+      "from": 298,
+      "to": 382,
       "label": "推理"
     },
     {
-      "from": 438,
-      "to": 494,
+      "from": 396,
+      "to": 452,
       "label": "降级"
     },
     {
-      "from": 508,
-      "to": 564,
+      "from": 466,
+      "to": 522,
       "label": "记账"
     }
   ],
@@ -76,80 +65,72 @@
     {
       "id": "m0",
       "from": "app",
-      "to": "env",
+      "to": "gw",
       "y": 215,
-      "label": "POST /v1/chat/completions",
+      "label": "POST /v1/chat/completions（经 L4 负载均衡）",
       "variant": "emphasis"
     },
     {
       "id": "m1",
-      "from": "env",
-      "to": "gw",
-      "y": 243,
-      "label": "TLS · WAF · 全局限流 → 转发",
-      "variant": "default"
-    },
-    {
-      "id": "m2",
       "from": "gw",
       "to": "st",
-      "y": 285,
-      "label": "校验 Key、读租户策略",
+      "y": 243,
+      "label": "入口检查 · 校验 Key · 读租户策略",
       "variant": "security"
     },
     {
-      "id": "m3",
+      "id": "m2",
       "from": "st",
       "to": "gw",
-      "y": 313,
+      "y": 271,
       "label": "预算 / RPM / TPM 余量",
       "variant": "return"
     },
     {
-      "id": "m4",
+      "id": "m3",
       "from": "gw",
       "to": "vllm",
-      "y": 355,
+      "y": 313,
       "label": "选部署（跳过冷却中的）",
       "variant": "emphasis"
     },
     {
-      "id": "m5",
+      "id": "m4",
       "from": "vllm",
       "to": "gw",
-      "y": 383,
+      "y": 341,
       "label": "SSE 流式 token",
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "gw",
+      "to": "app",
+      "y": 369,
+      "label": "流式返回",
       "variant": "return"
     },
     {
       "id": "m6",
       "from": "gw",
-      "to": "app",
-      "y": 411,
-      "label": "流式返回",
-      "variant": "return"
-    },
-    {
-      "id": "m7",
-      "from": "gw",
       "to": "ext",
-      "y": 453,
+      "y": 411,
       "label": "失败：重试 → 同组 → 降级组",
       "variant": "dashed"
     },
     {
-      "id": "m8",
+      "id": "m7",
       "from": "ext",
       "to": "gw",
-      "y": 481,
+      "y": 439,
       "label": "外部模型返回（仅授权租户）",
       "variant": "return"
     },
     {
-      "id": "m9",
+      "id": "m8",
       "from": "gw",
       "to": "st",
-      "y": 523,
+      "y": 481,
       "label": "异步写用量（token · 成本 · 延迟）",
       "variant": "dashed"
     }

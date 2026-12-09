@@ -29,7 +29,7 @@ Options:
 2. **Control plane**: model registry, release pipeline, converging tenant declarations, billing. Not on
    the request path.
 
-Generic edge features (TLS, WAF, IP limits) stay in Envoy, not in LiteLLM.
+LiteLLM is the only gateway on the request path; no edge gateway is chained in front. TLS terminates at an L4 load balancer, IP and path allow-lists go through LiteLLM extension points, and WAF is the enterprise's existing perimeter security ([ADR-004](004-single-gateway.md)).
 
 Each piece of custom code adds a line to this ADR's appendix: what it does, why LiteLLM cannot, and
 which release might make it native (at which point the custom code is deleted).

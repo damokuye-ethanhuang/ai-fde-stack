@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "command": "deliver",
+  "status": "pending",
+  "receiptId": "3edcd238-8626-4f2e-88b7-d5f9bbb59485",
+  "input": "/home/user/ai-fde-stack/60-maas-platform/diagrams/overview.en.json",
+  "output": "/tmp/render/s1/overview.en.html"
+}

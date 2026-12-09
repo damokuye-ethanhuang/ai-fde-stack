@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "MaaS 应用架构：Higress 管流量入口，LiteLLM 管模型治理，控制面不在请求路径上",
+    "title": "MaaS 应用架构：请求路径上只有一个网关（LiteLLM），控制面不在请求路径上",
     "output": "app-arch.zh.html",
     "locale": "zh-CN",
     "quality_profile": "showcase"
@@ -76,10 +76,10 @@
       ]
     },
     {
-      "id": "higress",
-      "type": "security",
-      "label": "AI 网关（Higress）",
-      "sublabel": "WAF · 内容安全 · MCP 托管",
+      "id": "litellm",
+      "type": "backend",
+      "label": "LiteLLM（唯一网关）",
+      "sublabel": "鉴权 · 预算 · 路由 · 护栏 · 计量",
       "row": 1,
       "col": 1,
       "size": [
@@ -112,10 +112,10 @@
       ]
     },
     {
-      "id": "litellm",
-      "type": "backend",
-      "label": "模型治理（LiteLLM）",
-      "sublabel": "租户 · 预算 · 路由 · 计量",
+      "id": "infer",
+      "type": "cloud",
+      "label": "推理服务",
+      "sublabel": "vLLM / SGLang 副本池",
       "row": 2,
       "col": 1,
       "size": [
@@ -136,23 +136,11 @@
       ]
     },
     {
-      "id": "infer",
-      "type": "cloud",
-      "label": "推理服务",
-      "sublabel": "推理扩展选副本 · vLLM",
-      "row": 3,
-      "col": 1,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
       "id": "base",
       "type": "database",
       "label": "算力底座",
       "sublabel": "K8s · GPU · 存储",
-      "row": 4,
+      "row": 3,
       "col": 1,
       "size": [
         180,
@@ -175,7 +163,6 @@
       "kind": "security-group",
       "label": "数据面",
       "wraps": [
-        "higress",
         "litellm",
         "infer"
       ]
@@ -184,26 +171,20 @@
   "connections": [
     {
       "from": "apps",
-      "to": "higress",
-      "label": "OpenAI 兼容 API",
+      "to": "litellm",
+      "label": "OpenAI 兼容 API（经 L4 负载均衡）",
       "variant": "emphasis"
     },
     {
       "from": "agent",
-      "to": "higress",
+      "to": "litellm",
       "label": "MCP"
     },
     {
-      "from": "higress",
+      "from": "litellm",
       "to": "tools",
       "label": "工具调用",
       "variant": "dashed"
-    },
-    {
-      "from": "higress",
-      "to": "litellm",
-      "label": "转发",
-      "variant": "emphasis"
     },
     {
       "from": "portal",
@@ -223,7 +204,7 @@
     {
       "from": "litellm",
       "to": "infer",
-      "label": "路由 · 降级",
+      "label": "按指标选副本",
       "variant": "emphasis"
     },
     {

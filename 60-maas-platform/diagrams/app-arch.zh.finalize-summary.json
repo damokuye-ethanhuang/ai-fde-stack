@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.zh.json",
+    "sha256": "956a8a2c726fc52efcfea51a11323875bf8d082424f5bd02c155ad96f676c3a2",
+    "bytes": 4246
+  },
+  "artifact": {
+    "path": "/tmp/render/s1/app-arch.zh.html"
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"模型网关（LiteLLM，唯一网关）\" (~191px) is wider than component \"litellm\" (180px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "litellm",
+        "path": "/components/5/label"
+      },
+      "evidence": {
+        "text": "模型网关（LiteLLM，唯一网关）",
+        "estimatedWidthPx": 191,
+        "availableWidthPx": 180,
+        "verifiedRepair": {
+          "kind": "optional-component-size",
+          "scope": "complete-architecture-compile",
+          "changes": [
+            {
+              "op": "replace",
+              "path": "/components/5/size",
+              "value": [
+                184,
+                62
+              ]
+            }
+          ]
+        }
+      },
+      "supportedFixes": [
+        "If the authored component sizes are flexible, apply these edits together: set /components/5/size to [184,62].",
+        "shorten component \"litellm\" label \"模型网关（LiteLLM，唯一网关）\" while preserving its meaning",
+        "or widen component \"litellm\" to at least 184px"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/tmp/render/s1/app-arch.zh.finalize.json",
+    "summaryReceipt": "/tmp/render/s1/app-arch.zh.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 729,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.zh.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

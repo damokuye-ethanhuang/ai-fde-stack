@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "MaaS platform: edge → model gateway → inference; the control plane is off the request path",
+    "title": "MaaS platform: one gateway (LiteLLM) on the request path; the control plane is off it",
     "output": "overview.en.html",
     "locale": "en",
     "quality_profile": "showcase"
@@ -28,21 +28,9 @@
       ]
     },
     {
-      "id": "env",
-      "type": "security",
-      "label": "Envoy Gateway",
-      "sublabel": "TLS · WAF · global limit",
-      "row": 1,
-      "col": 1,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
       "id": "gw",
       "type": "backend",
-      "label": "LiteLLM gateway",
+      "label": "LiteLLM (only gateway)",
       "sublabel": "auth · quota · route · fallback",
       "row": 2,
       "col": 1,
@@ -161,7 +149,6 @@
       "kind": "security-group",
       "label": "Data plane",
       "wraps": [
-        "env",
         "gw",
         "db"
       ]
@@ -179,14 +166,9 @@
   "connections": [
     {
       "from": "biz",
-      "to": "env",
-      "label": "OpenAI-compatible API + app key",
-      "variant": "emphasis"
-    },
-    {
-      "from": "env",
       "to": "gw",
-      "label": "forward"
+      "label": "OpenAI API via L4 LB",
+      "variant": "emphasis"
     },
     {
       "from": "gw",

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/user/ai-fde-stack/60-maas-platform/diagrams/overview.zh.json",
+    "sha256": "e77ef9d1d507efd0618be39caa4987d03171da69d17f9919b46fb61a4f8f19b6",
+    "bytes": 4003
+  },
+  "artifact": {
+    "path": "/tmp/render/s1/overview.zh.html",
+    "sha256": "92903208e08c238adbf2167ccf822767a1316fd8cf9bd4b19f259eb619b53723",
+    "bytes": 946659
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/tmp/render/s1/overview.zh.finalize.json",
+    "summaryReceipt": "/tmp/render/s1/overview.zh.finalize-summary.json",
+    "browserCheckReceipt": "/tmp/render/s1/overview.zh.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6686,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

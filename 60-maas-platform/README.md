@@ -5,8 +5,7 @@
 Serve self-built, open-source and third-party models to business teams (R&D, manufacturing, supply
 chain) through **one OpenAI-compatible API**. This chapter is design only: where the boundaries
 are, what the interfaces promise, and what each choice costs. The deployable parts already live in
-[LiteLLM HA deployment](../30-deploy/litellm-ha/README.md),
-[Envoy Gateway](../30-deploy/envoy-gateway/README.md) and
+[LiteLLM HA deployment](../30-deploy/litellm-ha/README.md) and
 [air-gapped delivery](../30-deploy/airgap-delivery/README.md); they are not repeated here.
 
 > Status: design draft v0.1. Numeric conclusions (latency, throughput, unit cost) are marked
@@ -24,12 +23,12 @@ are, what the interfaces promise, and what each choice costs. The deployable par
 
 ![](diagrams/overview.en.svg)
 
-Four layers, each doing one thing:
+Four layers, each doing one thing. The request path has **exactly one gateway**; no two gateways in series ([ADR-004](adr/004-single-gateway.md)):
 
 | Layer | Responsibility | Components | Does not |
 |---|---|---|---|
-| Edge | TLS, WAF, IP allow-list, coarse global rate limit, response-header allow-list | Envoy Gateway | Know tenants or models |
-| Model gateway | Auth, tenant/app quotas, routing, retries and fallback, metering | LiteLLM Proxy + PostgreSQL + Redis | Manage GPUs or run inference |
+| Entry | TCP forwarding, optional TLS termination | L4 load balancer (already in place) | Parse HTTP or apply any policy; it is not a gateway layer |
+| Model gateway (the only gateway) | Entry checks (IP / path allow-list, request size), response-header allow-list, auth, tenant/app quotas, routing, retries and fallback, metering | LiteLLM Proxy + PostgreSQL + Redis | Manage GPUs or run inference |
 | Inference | Produce tokens: engine, batching, KV cache, autoscaling | vLLM (primary) / SGLang (comparison) on a K8s GPU pool; external model APIs | Know tenants or bill anyone |
 | Control plane | Model registry and releases, tenant onboarding, quota templates, billing | Declarative config (Git) + gateway admin API + GitOps | Sit on the request path |
 
@@ -42,7 +41,7 @@ Boundaries, interface contracts and the request path: **[architecture and interf
 | Document | Answers |
 |---|---|
 | [Architecture and interfaces](architecture.md) | Layer boundaries, northbound / southbound / admin contracts, the full request path, HA topology, roadmap |
-| [Application architecture](app-architecture.md) | MaaS capability list across LiteLLM and Higress, combinations, one owner per capability, build strategy (don't fork, extend through extension points) |
+| [Application architecture](app-architecture.md) | MaaS capability list across LiteLLM and Higress, choosing one gateway, one owner per capability, build strategy (don't fork, extend through extension points) |
 | [Model onboarding and release](model-lifecycle.md) | Model registry, five gates, canary steps and rollback triggers, self-hosted and external models behind one API |
 | [Inference and capacity planning](inference.md) | Interactive / long-context / batch profiles, continuous batching and KV-cache trade-offs, autoscaling signals, benchmark definitions, capacity and unit-cost formulas |
 | [Governance and reliability](governance.md) | Tenant model, four layers of limits, SLA routing, metering and chargeback, monitoring and alerts, fallback and failover, SLOs |
@@ -50,6 +49,7 @@ Boundaries, interface contracts and the request path: **[architecture and interf
 | [ADR-001 LiteLLM as the model gateway](adr/001-litellm-as-gateway.md) | Why not build a gateway, and where the boundary is |
 | [ADR-002 vLLM primary, SGLang as comparison](adr/002-vllm-primary-engine.md) | Engine choice and switching criteria |
 | [ADR-003 SLA-tiered pools, not one big pool](adr/003-sla-tiered-pools.md) | How a shared GPU fleet is isolated |
+| [ADR-004 One gateway on the request path](adr/004-single-gateway.md) | Why no two gateways in series, and where the old edge capabilities went |
 
 Config examples (design artifacts, not wired to scripts):
 [`examples/litellm-config.yaml`](examples/litellm-config.yaml),

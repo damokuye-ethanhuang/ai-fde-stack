@@ -15,7 +15,7 @@ it does:
 
 | Layer | Knows | Does not know | Typical symptom of crossing the line |
 |---|---|---|---|
-| Edge | IPs, certificates, paths, request size | Tenants, models, tokens | Routing by model name in Envoy: a rename now needs two coordinated releases |
+| Entry (L4 load balancer) | IPs, ports | HTTP content, tenants, models | L7 routing or limits on the load balancer: that is a second gateway, with policy kept in two places ([ADR-004](adr/004-single-gateway.md)) |
 | Model gateway | Tenants, apps, model names, tokens, prices | GPUs, replica counts, engine settings | "If the GPU is busy then…" in the gateway: it should look at health and latency, not query GPUs |
 | Inference | Weights, memory, batch size, queue | Who is calling, who pays | A second auth layer in front of the engine: two places, two inconsistencies |
 | Control plane | Desired state (declarations in Git) | Individual requests | Control plane on the request path: it goes down, the business goes down |
@@ -50,8 +50,8 @@ it does:
   see error sanitisation in [LiteLLM HA deployment](../30-deploy/litellm-ha/README.md).
 
 - **Response-header allow-list**: only `x-request-id`, `x-litellm-model-group` (the logical name) and
-  remaining-limit headers; never `x-litellm-model-api-base` or anything that leaks topology. See
-  [Envoy Gateway](../30-deploy/envoy-gateway/README.md).
+  remaining-limit headers; never `x-litellm-model-api-base` or anything that leaks topology. Filtered
+  once at the gateway exit through an extension point, since there is no second gateway to do it.
 
 ### Southbound: what a backend must provide
 
@@ -87,12 +87,12 @@ gateway; that is one reason they sit in the fallback chain rather than the prima
 ![](diagrams/request.en.svg)
 
 ```
-1  App ──HTTPS──▶ Envoy: TLS, WAF, global limit (by source IP / path)
-2  Envoy ──▶ LiteLLM: validate app key (Redis cache, PostgreSQL on miss)
+1  App ──HTTPS──▶ L4 load balancer ──▶ LiteLLM: the load balancer forwards TCP and never parses the request
+2  LiteLLM: entry checks (IP / path allow-list, request size, global concurrency cap), then validate app key (Redis cache, PostgreSQL on miss)
 3  LiteLLM: tenant policy — model access, budget left, app and tenant RPM / TPM (Redis counters)
 4  LiteLLM: look up deployments for the logical name, drop those in cooldown, pick one
 5  LiteLLM ──▶ backend: on failure, retry → other deployments in the group → fallback group
-6  Backend ──SSE──▶ LiteLLM ──▶ Envoy ──▶ App: streamed response
+6  Backend ──SSE──▶ LiteLLM ──▶ App: streamed response
 7  LiteLLM: batch-write usage (tenant, app, model, tokens, cost, latency, status) to PostgreSQL
 8  Control plane: daily aggregation and billing; Prometheus scrapes gateway and engines
 ```
@@ -101,7 +101,7 @@ Latency budget (interactive tier, target TTFT P95 ≤ 1.5 s):
 
 | Segment | Budget | Note |
 |---|---|---|
-| Edge + auth + policy | ≤ 30 ms | Keys and counters in Redis; PostgreSQL is off the hot path |
+| Entry checks + auth + policy | ≤ 30 ms | Keys and counters in Redis; PostgreSQL is off the hot path |
 | Routing | ≤ 5 ms | In-memory |
 | Engine queue + prefill | ≤ 1.2 s | Governed by autoscaling and batch size, see [inference](inference.md) |
 | Headroom | ~250 ms | Network, retries |
@@ -142,8 +142,9 @@ The Huawei Cloud implementation (private CCE, RDS, Redis, ELB, bastion) is in
 |---|---|---|---|
 | Now | LiteLLM native features | External APIs + one vLLM pool | Git declarations + admin API |
 | Next | Plugins: SLA tier, audit, sanitisation | Three pools, queue-depth autoscaling | Release pipeline, billing |
-| Later | Inference-aware routing moves into the inference layer (Gateway API Inference Extension / llm-d); the gateway keeps tenant governance | KV-cache-aware scheduling, prefill/decode disaggregation | Self-service portal |
+| Later | Inference-aware replica picking: a custom routing strategy reads engine queue and KV-cache metrics, with no extra proxy behind the gateway | KV-cache-aware scheduling, prefill/decode disaggregation | Self-service portal |
 
-What the last row means: once the inference layer picks replicas by KV-cache hits and queue depth, the
-gateway should stop load-balancing across replicas and treat all replicas of a model as one backend.
-That changes the southbound interface, which is why "logical name → backend" is kept replaceable now.
+What the last row means: the gateway stops round-robining across replicas and picks them from engine
+metrics (KV-cache usage, queue depth) instead. It does this inside the one gateway, through a custom
+routing strategy, rather than by adding a proxy behind it ([ADR-004](adr/004-single-gateway.md)). That
+changes how backends are selected, which is why "logical name → backend" is kept replaceable now.

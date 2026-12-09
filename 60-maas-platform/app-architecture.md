@@ -1,4 +1,4 @@
-# Application architecture: the MaaS capability map, and how LiteLLM and Higress divide the work
+# Application architecture: the MaaS capability map, and why there is one gateway
 
 **English** · [简体中文](app-architecture.zh-CN.md)
 
@@ -9,6 +9,8 @@ promise": the technical architecture. This document answers "which capabilities 
 offer, which applications carry them, and who owns each": the application architecture. It also
 compares two open-source gateways: LiteLLM, and Higress, the AI gateway open-sourced by Alibaba.
 
+Design constraint: **the request path has exactly one gateway; no two gateways in series** (decision in [ADR-004](adr/004-single-gateway.md)).
+
 ## 1. Application map
 
 ![](diagrams/app-arch.en.svg)
@@ -16,12 +18,13 @@ compares two open-source gateways: LiteLLM, and Higress, the AI gateway open-sou
 | Layer | Applications / capability centres | Serves |
 |---|---|---|
 | Users and channels | Business apps and SDKs, developer portal, operations console, agents and MCP clients | Business developers, platform operators, agent builders |
-| AI gateway (traffic entry) | Unified entry, auth, WAF, token limits, content safety, AI cache, MCP hosting | All traffic |
-| Model governance | Tenants and keys, budgets and quotas, model routing and fallback, vendor adapters, metering | Every model call |
+| Model gateway (the only gateway, LiteLLM) | Unified entry, entry checks, auth, tenants and keys, budgets and quotas, routing and fallback, content-safety guardrails, cache, MCP gateway, metering | All traffic |
 | MaaS control plane | Model catalogue and listing, releases and versions, tenant onboarding, billing | Platform operations, model teams |
-| Inference services | Self-hosted pools, inference-aware scheduling, autoscaling, external models | Model teams, AI infra |
+| Inference services | Self-hosted pools, autoscaling, external models | Model teams, AI infra |
 | Operations and observability | End-to-end tracing, SLOs, error attribution, cost dashboards | Platform operations |
 | Compute foundation | K8s, GPU pools, object storage, databases, Redis | AI infra |
+
+In front of the gateway there is only an L4 load balancer the enterprise already has (SLB / F5 / MetalLB). It forwards TCP, never parses HTTP and applies no policy, so it is not a gateway layer.
 
 ## 2. MaaS capability list
 
@@ -43,10 +46,10 @@ integrating something else.
 | | Token limits (TPM) | Native | Plugin (`ai-token-ratelimit`) | |
 | | Load balancing | Native (several strategies) | Plugin (`ai-load-balancer`, hot-swappable) | |
 | | Retries, fallback, cooldown | Native (incl. context-window fallback) | Native (multi-model fallback) | |
-| | Inference-aware routing (queue, KV cache) | No | Yes (conformant Gateway API Inference Extension implementation, `ai-endpoint-picker`) | Higress is stronger on the inference side |
+| | Inference-aware routing (queue, KV cache) | Extend (custom routing strategy reading engine metrics) | Yes (conformant Gateway API Inference Extension implementation, `ai-endpoint-picker`) | Higress has it built in; with LiteLLM as the only gateway, write it yourself |
 | | Context-length limits | Native (per model window) | Plugin (`ai-context-limit`) | |
 | **Security and compliance** | Auth (key, JWT, OIDC) | Native; some SSO features enterprise-only | Native (many auth plugins) | |
-| | WAF, CC protection | Out of scope | Native (`waf` and others) | Edge concern |
+| | WAF, CC protection | Out of scope | Native (`waf` and others) | With one gateway, left to the enterprise's existing perimeter security |
 | | Content safety (input / output) | Native guardrail framework, many moderation services | Plugin (`ai-security-guard`, Alibaba Cloud content safety) | |
 | | No content stored, audit | Native (content logging can be off) | Configurable | |
 | **AI enhancements** | Result / semantic cache | Native (Redis, semantic) | Plugin (`ai-cache`) | |
@@ -68,95 +71,94 @@ integrating something else.
 | Essence | **Model-governance gateway**: who may use which model, how much, at what cost | **Traffic AI gateway**: getting traffic in and out safely and efficiently |
 | Strengths | Tenants and budgets, cost metering, vendor coverage, fallback policies, admin UI | Performance, plugin ecosystem, WAF and security, MCP hosting, inference-aware routing, K8s standards |
 | Gaps | Limited per-replica throughput; no edge security; blind to inference internals | No money budgets or billing; simpler tenant model |
-| Belongs at | The model-gateway layer | The edge, and scheduling in front of inference |
+| Best as the only gateway when | Tenants, budgets and billing are the core; self-hosted and external models mix | Inference is mostly self-hosted, performance and plugins matter most, billing is simple |
 
-They are not alternatives; they **sit at different layers**.
+They overlap heavily. Chaining them on one request path duplicates rate limits, auth, metering and fallback, so this design **picks one as the gateway** and uses the other as a capability reference.
 
-## 4. Combinations
+## 4. Choosing the one gateway
 
-| Option | Shape | Fits | Cost |
+| Option | Request path | Fits | Cost |
 |---|---|---|---|
-| A LiteLLM only | Envoy / cloud LB → LiteLLM → inference | Fast start, mostly external APIs, tenancy and billing matter | Edge security and inference-aware routing must be added |
-| B Higress only | Higress → inference | Mostly self-hosted, high performance and plugin needs, simple billing | Budgets, billing and tenant management must be built |
-| **C Combined (recommended)** | Higress (edge) → LiteLLM (governance) → Higress inference extension / pools | Many business units, self-hosted and external models, real billing | One more hop; ownership of each capability must be explicit |
+| **A LiteLLM as the only gateway (recommended)** | L4 load balancer → LiteLLM → inference replicas / external APIs | Tenants, budgets and billing are the core; self-hosted and external models mix | Limited per-replica throughput, scaled horizontally; inference-aware replica picking is written as a custom routing strategy |
+| B Higress as the only gateway | L4 load balancer → Higress → inference replicas / external APIs | Mostly self-hosted inference, performance and plugins matter most, simple billing | Budgets, money-based billing and tenant management are built in the control plane, a much larger effort |
+| Rejected: in series | Higress → LiteLLM → inference | — | One more hop of latency and failure; capabilities done twice; cancellation and timeouts must cross every hop; one more hop to debug |
 
-Why C, in terms of this chapter's design:
+Why A:
 
-1. **Edge**: Higress takes TLS, WAF, global limits, content safety and MCP hosting. Like the current
-   Envoy Gateway it is Envoy-based and supports Gateway API, so switching is contained (see
-   [Envoy Gateway](../30-deploy/envoy-gateway/README.md)).
-2. **Model governance**: LiteLLM keeps tenants, budgets, routing, fallback and metering (see
-   [ADR-001](adr/001-litellm-as-gateway.md)).
-3. **Inference scheduling**: Higress's Gateway API Inference Extension support picks replicas by queue
-   and KV cache, which is exactly the "inference-aware routing moves into the inference layer" step in
-   [architecture](architecture.md#roadmap).
+1. **MaaS is about "who used which model and what it cost"**, which LiteLLM does natively. What Higress lacks, budgets and billing, is exactly the most expensive part to build.
+2. **Higress's strengths still have a home with one gateway**: WAF and CC protection go to the enterprise's existing perimeter security; content safety uses LiteLLM guardrails; MCP hosting uses LiteLLM's MCP gateway;
+   inference-aware replica picking uses a LiteLLM custom routing strategy that reads engine metrics (queue depth, KV-cache usage).
+3. **Switching gateways is a replacement, not an addition.** If the business later moves to mostly self-hosted inference with simple billing, switch wholly to option B; the request path still has one gateway.
 
-## 5. Ownership: one owner per capability
+## 5. Ownership: one owner per capability with one gateway
 
-The biggest risk of combining is **doing one capability in two places**: two limiters fighting over
-thresholds, two meters that never reconcile, two fallbacks and nobody knows who switched. Every
-capability gets exactly one owner:
+Chaining gateways risks doing a capability twice. With one gateway that risk is gone by construction; the table only says where each capability lands:
 
-| Capability | Owner | The other |
+| Capability | Owner | How |
 |---|---|---|
-| TLS, WAF, IP and CC protection | Higress | Does not |
-| Coarse global limits (IP, path) | Higress | Does not |
-| Authentication | LiteLLM (app keys) | Higress checks origin only, never re-validates keys |
-| Tenant / app RPM, TPM, budgets | LiteLLM | Does not |
-| Model routing, retries, fallback | LiteLLM | Does not |
-| Replica selection (inference-aware) | Higress inference extension | LiteLLM treats a model's replicas as one backend |
-| Metering and billing | LiteLLM | Higress token stats are for observability, never billing |
-| Content safety | Higress (in and out) | LiteLLM does not moderate again |
-| MCP tool hosting | Higress | LiteLLM's MCP gateway off, or internal only |
-| Caching | One of them; recommended LiteLLM (cache hits must be isolated per tenant) | The other off |
-| Metrics and traces | Both emit, joined by one request id | — |
+| TCP forwarding, TLS termination | L4 load balancer, or LiteLLM terminates TLS | Pick one; the load balancer applies no L7 policy |
+| WAF, CC protection | The enterprise's existing perimeter security | Not deployed again inside MaaS |
+| IP allow-list, path allow-list, request size limit | LiteLLM entry | Custom auth or middleware; scanners stop here |
+| Auth | LiteLLM | App keys; enterprise SSO through custom auth |
+| Coarse global limit | LiteLLM | Global concurrency cap plus the load balancer's connection cap |
+| Tenant / app RPM, TPM, budgets | LiteLLM | Native |
+| Model routing, retries, fallback | LiteLLM | Native |
+| Replica picking | LiteLLM | Built-in routing strategies; a custom routing strategy when queue and KV cache matter |
+| Content safety | LiteLLM | Guardrail framework calling a moderation service |
+| MCP tool hosting | LiteLLM | MCP gateway |
+| Cache | LiteLLM | Isolated per tenant |
+| Metering and billing | LiteLLM records, the control plane reconciles and bills | Callbacks push to the metering system |
+| Metrics and tracing | LiteLLM and the engines | One request id joins both |
 
 ## 6. Key business flows
 
 | Flow | Applications involved | Design |
 |---|---|---|
-| Tenant onboarding | Developer portal → control plane → LiteLLM creates tenant and keys | [Governance](governance.md#tenant-model) |
-| Listing a model | Control plane registers → inference deploys → gates → canary → visible in the catalogue | [Model lifecycle](model-lifecycle.md) |
-| One call | App → Higress → LiteLLM → inference extension picks a replica → inference service | [Architecture](architecture.md#the-path-of-one-request) |
-| Agent calls a tool | Agent → Higress MCP hosting → backend API | Section 5 above |
-| Billing | LiteLLM usage → control-plane aggregation → bill | [Governance](governance.md#metering-and-chargeback) |
-| Fault isolation | Request id → each hop's logs → the failing hop | [Operating lessons](operations.md) |
+| Tenant onboarding | Developer portal → control plane → LiteLLM creates tenant and key | [Governance](governance.md#tenant-model) |
+| Model listing | Control plane registers → inference deploys → gates → canary → visible in catalogue | [Model lifecycle](model-lifecycle.md) |
+| One call | Business app → L4 load balancer → LiteLLM → inference replica | [Architecture](architecture.md#the-path-of-one-request) |
+| Agent tool call | Agent → LiteLLM MCP gateway → backend API | Section 5 |
+| Billing | LiteLLM usage → control plane aggregation → bill | [Governance](governance.md#metering-and-chargeback) |
+| Fault isolation | Request id → gateway log → engine log | [Operating lessons](operations.md) |
 
 ## 7. Build strategy: open source as the engine, a self-built control plane
 
-When building your own MaaS on LiteLLM and Higress, **don't fork either one as the backbone**. The backbone is your own control plane (tenants, model catalogue, releases, metering, portal). The two projects are data-plane engines pulled in by version, connected only through their extension points.
+When building your own MaaS with LiteLLM as the gateway and Higress as a capability reference, **don't fork as the backbone**. The backbone is your own control plane (tenants, model catalogue, releases, metering, portal).
+LiteLLM is the data-plane engine pulled in by version, driven by the control plane through its admin API and official extension points.
 
-**Why not fork**: both move fast. A fork means resolving conflicts on every upstream merge, and after a few releases you can no longer merge at all, so you end up maintaining your own gateway. A MaaS platform differentiates on tenancy, metering, releases and operations, and none of that lives in the gateway core anyway.
+**Why not fork**: LiteLLM moves fast. A fork means resolving conflicts on every upstream merge, and after a few releases you can no longer merge at all, so you end up maintaining your own gateway.
+A MaaS platform differentiates on tenancy, metering, releases and operations, and none of that lives in the gateway core anyway.
 
 **Extension order** (use a higher row whenever it is enough):
 
-| Priority | Method | LiteLLM | Higress |
+| Priority | Method | LiteLLM | Higress (if option B) |
 |---|---|---|---|
 | 1 | Configuration | model_list, routing, fallbacks, limits, prices | Routes, plugin parameters |
-| 2 | Official extension points | Callbacks, hooks, custom auth, custom routing strategy | Wasm plugins |
-| 3 | External services | Admin API called by the control plane | External auth, the inference extension's EPP |
+| 2 | Official extension points | Callbacks, hooks, custom auth, custom routing strategy, guardrails | Wasm plugins |
+| 3 | External services | Admin API called by the control plane | External auth |
 | 4 | Minimal patches | Change source only when no extension point works, and upstream it quickly | Same |
 
 **Versions and merges**:
 
 - Pin versions and pull images by version number, never latest.
-- Before upgrading, run your own regression suite: interface contract, error semantics, metering definitions, fallback paths.
-- Review upstream on a cadence: LiteLLM moves fast, so monthly; Higress quarterly.
+- Before upgrading, run your own regression suite: interface contract, error semantics, metering definitions, fallback paths, custom routing strategy.
+- LiteLLM moves fast, so review upstream monthly; Higress, as the alternative, gets a capability-gap review every six months.
 - Keep a "self-built vs upstream" parity table: once upstream supports a capability, delete your implementation and switch back.
 
 **Licences**: LiteLLM is MIT except the `enterprise/` directory, so confirm you don't depend on it before commercial use. Higress is Apache-2.0.
 
-**Bring them in by phase, not both on day one**:
+**Build in phases, always with one gateway**:
 
-| Phase | Use | Build yourself |
+| Phase | Gateway | Build yourself |
 |---|---|---|
-| Start (P0–P1) | LiteLLM as the model gateway; your existing Ingress or K8s gateway at the edge | Control plane: tenants, model catalogue and releases, metering and billing, portal, operating capabilities |
-| Scale (P2–P3) | Add Higress when needed: unified WAF and guardrails, MCP hosting, the inference extension picking replicas by KV cache and queue | Control plane pushes Higress configuration |
-| Only if necessary | A self-built gateway data plane, only if LiteLLM's performance or extension points really block you and a team owns it long term | Only the data plane is replaced; the control plane stays |
+| Start (P0–P1) | LiteLLM as the only gateway, behind an L4 load balancer | Control plane: tenants, model catalogue and releases, metering and billing, portal, operating capabilities |
+| Scale (P2–P3) | Still LiteLLM alone, scaled horizontally | A custom routing strategy that picks replicas from engine queue and KV-cache metrics |
+| Only if necessary | Switch wholly to Higress, or build a gateway data plane; a replacement, never an addition | The control plane stays; only the gateway it drives changes |
 
-**Don't rewrite both projects from their designs**: protocol adaptation, streaming, retries and fallbacks, and token counting have the most edge cases and no differentiation. A rewrite reaches a demo fast, but streaming interruptions, cancellation and metering reconciliation keep failing in production. AI-assisted coding pays off more in the control plane, where the work follows enterprise processes.
+**Don't rewrite both projects from their designs**: protocol adaptation, streaming, retries and fallbacks, and token counting have the most edge cases and no differentiation. A rewrite reaches a demo fast,
+but streaming interruptions, cancellation and metering reconciliation keep failing in production. AI-assisted coding pays off more in the control plane, where the work follows enterprise processes.
 
-In one line: **open source for the data plane, a self-built control plane, connected only through extension points.**
+In one line: **one gateway (LiteLLM), a self-built control plane, connected only through extension points.**
 
 ## References
 

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "MaaS application architecture: Higress owns the entry, LiteLLM owns model governance, the control plane stays off the request path",
+    "title": "MaaS application architecture: one gateway (LiteLLM) on the request path, the control plane off it",
     "output": "app-arch.en.html",
     "locale": "en",
     "quality_profile": "showcase"
@@ -76,10 +76,10 @@
       ]
     },
     {
-      "id": "higress",
-      "type": "security",
-      "label": "AI gateway (Higress)",
-      "sublabel": "WAF · content safety · MCP",
+      "id": "litellm",
+      "type": "backend",
+      "label": "LiteLLM (only gateway)",
+      "sublabel": "auth · budget · route · guard · meter",
       "row": 1,
       "col": 1,
       "size": [
@@ -112,10 +112,10 @@
       ]
     },
     {
-      "id": "litellm",
-      "type": "backend",
-      "label": "Model governance (LiteLLM)",
-      "sublabel": "tenants · budgets · routing · metering",
+      "id": "infer",
+      "type": "cloud",
+      "label": "Inference services",
+      "sublabel": "vLLM / SGLang replica pools",
       "row": 2,
       "col": 1,
       "size": [
@@ -136,23 +136,11 @@
       ]
     },
     {
-      "id": "infer",
-      "type": "cloud",
-      "label": "Inference services",
-      "sublabel": "inference extension · vLLM",
-      "row": 3,
-      "col": 1,
-      "size": [
-        180,
-        62
-      ]
-    },
-    {
       "id": "base",
       "type": "database",
       "label": "Compute foundation",
       "sublabel": "K8s · GPU · storage",
-      "row": 4,
+      "row": 3,
       "col": 1,
       "size": [
         180,
@@ -175,7 +163,6 @@
       "kind": "security-group",
       "label": "Data plane",
       "wraps": [
-        "higress",
         "litellm",
         "infer"
       ]
@@ -184,26 +171,20 @@
   "connections": [
     {
       "from": "apps",
-      "to": "higress",
-      "label": "OpenAI-compatible API",
+      "to": "litellm",
+      "label": "OpenAI API (via L4 LB)",
       "variant": "emphasis"
     },
     {
       "from": "agent",
-      "to": "higress",
+      "to": "litellm",
       "label": "MCP"
     },
     {
-      "from": "higress",
+      "from": "litellm",
       "to": "tools",
       "label": "tool call",
       "variant": "dashed"
-    },
-    {
-      "from": "higress",
-      "to": "litellm",
-      "label": "forward",
-      "variant": "emphasis"
     },
     {
       "from": "portal",
@@ -223,7 +204,7 @@
     {
       "from": "litellm",
       "to": "infer",
-      "label": "route · fallback",
+      "label": "pick replica by metrics",
       "variant": "emphasis"
     },
     {

@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Option 3: the vendor delivers, the customer runs the release",
+    "output": "cicd.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 200,
+    "cellH": 62,
+    "gapX": 130,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "dir",
+      "type": "backend",
+      "label": "Delivery directory",
+      "sublabel": "images · chart · pipeline",
+      "row": 0,
+      "col": 0,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "intake",
+      "type": "security",
+      "label": "Artifact intake",
+      "sublabel": "scan · SBOM · checksums",
+      "row": 1,
+      "col": 0,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "Registry / artifact repo",
+      "sublabel": "Harbor / SWR",
+      "row": 1,
+      "col": 1,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "pipe",
+      "type": "backend",
+      "label": "Customer release pipeline",
+      "sublabel": "Jenkins / GitLab CI",
+      "row": 1,
+      "col": 2,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "appr",
+      "type": "security",
+      "label": "Change approval",
+      "sublabel": "ticket · change window",
+      "row": 1,
+      "col": 3,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "test",
+      "type": "cloud",
+      "label": "Test environment",
+      "sublabel": "LiteLLM + verify script",
+      "row": 2,
+      "col": 2,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "prod",
+      "type": "cloud",
+      "label": "Production",
+      "sublabel": "LiteLLM",
+      "row": 2,
+      "col": 1,
+      "size": [
+        200,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Vendor owns",
+      "wraps": [
+        "dir"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Customer owns: customer network",
+      "wraps": [
+        "intake",
+        "reg",
+        "pipe",
+        "appr",
+        "test",
+        "prod"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "dir",
+      "to": "intake",
+      "label": "submit",
+      "variant": "emphasis"
+    },
+    {
+      "from": "intake",
+      "to": "reg",
+      "label": "admit"
+    },
+    {
+      "from": "reg",
+      "to": "pipe",
+      "label": "fetch"
+    },
+    {
+      "from": "appr",
+      "to": "pipe",
+      "label": "approved",
+      "variant": "security"
+    },
+    {
+      "from": "pipe",
+      "to": "test",
+      "label": "test first",
+      "variant": "emphasis"
+    },
+    {
+      "from": "test",
+      "to": "prod",
+      "label": "then prod",
+      "variant": "emphasis"
+    }
+  ]
+}

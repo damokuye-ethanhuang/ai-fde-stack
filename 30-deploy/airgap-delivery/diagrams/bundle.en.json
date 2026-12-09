@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "Delivery directory: everything one LiteLLM deployment needs",
+    "output": "bundle.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "direction": "right"
+  },
+  "nodes": [
+    {
+      "id": "root",
+      "label": "litellm-delivery-1.106.3/",
+      "sublabel": "Delivery directory"
+    },
+    {
+      "id": "readme",
+      "label": "README.md",
+      "sublabel": "on-site steps",
+      "parent": "root"
+    },
+    {
+      "id": "imgtxt",
+      "label": "images.txt",
+      "sublabel": "image list + digests",
+      "parent": "root"
+    },
+    {
+      "id": "sums",
+      "label": "SHA256SUMS",
+      "sublabel": "checksums",
+      "parent": "root"
+    },
+    {
+      "id": "images",
+      "label": "images/",
+      "sublabel": "image tars",
+      "parent": "root"
+    },
+    {
+      "id": "tar",
+      "label": "litellm-1.106.3.tar",
+      "sublabel": "docker-archive",
+      "parent": "images"
+    },
+    {
+      "id": "charts",
+      "label": "charts/",
+      "sublabel": "chart package",
+      "parent": "root"
+    },
+    {
+      "id": "tgz",
+      "label": "litellm-0.1.0.tgz",
+      "sublabel": "helm package",
+      "parent": "charts"
+    },
+    {
+      "id": "values",
+      "label": "values/",
+      "sublabel": "parameters",
+      "parent": "root"
+    },
+    {
+      "id": "vbase",
+      "label": "values-base.yaml",
+      "sublabel": "shared defaults",
+      "parent": "values"
+    },
+    {
+      "id": "vsite",
+      "label": "values-site.yaml",
+      "sublabel": "this customer, no passwords",
+      "parent": "values"
+    },
+    {
+      "id": "tools",
+      "label": "tools/",
+      "sublabel": "helm · kubectl · skopeo",
+      "parent": "root"
+    },
+    {
+      "id": "certs",
+      "label": "certs/",
+      "sublabel": "customer registry CA",
+      "parent": "root"
+    },
+    {
+      "id": "scripts",
+      "label": "scripts/",
+      "sublabel": "run in order",
+      "parent": "root"
+    },
+    {
+      "id": "s00",
+      "label": "00-preflight.sh",
+      "sublabel": "checksums and reachability",
+      "parent": "scripts"
+    },
+    {
+      "id": "s10",
+      "label": "10-push-images.sh",
+      "sublabel": "push, compare digests",
+      "parent": "scripts"
+    },
+    {
+      "id": "s20",
+      "label": "20-create-secrets.sh",
+      "sublabel": "passwords typed on site",
+      "parent": "scripts"
+    },
+    {
+      "id": "s30",
+      "label": "30-install.sh",
+      "sublabel": "helm upgrade --install",
+      "parent": "scripts"
+    },
+    {
+      "id": "s40",
+      "label": "40-verify.sh",
+      "sublabel": "smoke test",
+      "parent": "scripts"
+    },
+    {
+      "id": "s90",
+      "label": "90-rollback.sh",
+      "sublabel": "helm rollback",
+      "parent": "scripts"
+    }
+  ]
+}

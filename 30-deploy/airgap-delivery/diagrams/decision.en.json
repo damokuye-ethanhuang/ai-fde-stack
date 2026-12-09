@@ -22,8 +22,8 @@
       "id": "q0",
       "type": "security",
       "icon": "decision",
-      "label": "What did they give you?",
-      "sublabel": "a K8s cluster or a few machines",
+      "label": "Internal registry exists?",
+      "sublabel": "Harbor / SWR",
       "row": 0,
       "col": 0,
       "size": [
@@ -35,8 +35,8 @@
       "id": "q2",
       "type": "security",
       "icon": "decision",
-      "label": "≤ 4 upgrades a year?",
-      "sublabel": "≤ 3 bare machines",
+      "label": "Long-lived deployment?",
+      "sublabel": "more than a POC",
       "row": 1,
       "col": 0,
       "size": [
@@ -49,7 +49,7 @@
       "type": "backend",
       "icon": "success",
       "label": "Option 1",
-      "sublabel": "K3s + import on nodes",
+      "sublabel": "import on nodes, POC only",
       "row": 2,
       "col": 0,
       "size": [
@@ -58,11 +58,11 @@
       ]
     },
     {
-      "id": "t2a",
+      "id": "t2c",
       "type": "backend",
       "icon": "success",
-      "label": "Option 2 (K3s)",
-      "sublabel": "bundled registry / Hauler",
+      "label": "Option 2",
+      "sublabel": "bring a registry: Zarf / Hauler",
       "row": 1,
       "col": 1,
       "size": [
@@ -75,7 +75,7 @@
       "type": "security",
       "icon": "decision",
       "label": "Must use their platform?",
-      "sublabel": "central CI/CD rule",
+      "sublabel": "central release rule",
       "row": 1,
       "col": 2,
       "size": [
@@ -97,51 +97,12 @@
       ]
     },
     {
-      "id": "q1",
-      "type": "security",
-      "icon": "decision",
-      "label": "Internal registry exists?",
-      "sublabel": "SWR / Harbor",
-      "row": 2,
-      "col": 2,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
-      "id": "t2c",
-      "type": "backend",
-      "icon": "success",
-      "label": "Option 2",
-      "sublabel": "enable one, or Zarf brings one",
-      "row": 2,
-      "col": 3,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
       "id": "q3",
       "type": "security",
       "icon": "decision",
       "label": "Many envs + platform team?",
       "sublabel": "frequent upgrades",
-      "row": 3,
-      "col": 2,
-      "size": [
-        200,
-        62
-      ]
-    },
-    {
-      "id": "t2b",
-      "type": "backend",
-      "icon": "success",
-      "label": "Option 2 (recommended)",
-      "sublabel": "bastion + bundle + Helm",
-      "row": 4,
+      "row": 2,
       "col": 2,
       "size": [
         200,
@@ -154,8 +115,21 @@
       "icon": "success",
       "label": "Option 3",
       "sublabel": "in-network GitOps",
-      "row": 3,
+      "row": 2,
       "col": 3,
+      "size": [
+        200,
+        62
+      ]
+    },
+    {
+      "id": "t2b",
+      "type": "backend",
+      "icon": "success",
+      "label": "Option 2 (recommended)",
+      "sublabel": "internal registry + Helm",
+      "row": 3,
+      "col": 2,
       "size": [
         200,
         62
@@ -166,22 +140,22 @@
     {
       "from": "q0",
       "to": "q2",
-      "label": "bare machines"
+      "label": "no"
     },
     {
       "from": "q0",
       "to": "q4",
-      "label": "K8s cluster"
-    },
-    {
-      "from": "q2",
-      "to": "t1",
       "label": "yes"
     },
     {
       "from": "q2",
-      "to": "t2a",
+      "to": "t1",
       "label": "no"
+    },
+    {
+      "from": "q2",
+      "to": "t2c",
+      "label": "yes"
     },
     {
       "from": "q4",
@@ -190,18 +164,8 @@
     },
     {
       "from": "q4",
-      "to": "q1",
-      "label": "no"
-    },
-    {
-      "from": "q1",
-      "to": "t2c",
-      "label": "no"
-    },
-    {
-      "from": "q1",
       "to": "q3",
-      "label": "yes"
+      "label": "no"
     },
     {
       "from": "q3",

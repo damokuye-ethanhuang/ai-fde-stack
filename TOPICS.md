@@ -83,7 +83,7 @@ Shipping into a customer network and keeping it alive: offline bundles, K8s, bas
 | L7-02 | Pod and network security baseline | [EN](30-deploy/security/baseline.md) · [中文](30-deploy/security/baseline.zh-CN.md) | ✅ |
 | L7-03 | Upgrading an air-gapped deployment without downtime | — | 📝 |
 | L7-04 | Postmortem: streaming stalls halfway | — | 📝 |
-| L7-05 | Deploying containerised apps offline: four options, trade-offs, recommendation (CCE, K3s) | [EN](30-deploy/airgap-delivery/README.md) · [中文](30-deploy/airgap-delivery/README.zh-CN.md) | ✅ |
+| L7-05 | Deploying onto a customer's internal K8s: preparation, four options, recommendation (LiteLLM example) | [EN](30-deploy/airgap-delivery/README.md) · [中文](30-deploy/airgap-delivery/README.zh-CN.md) | ✅ |
 
 ## L8 Cost & organisation
 

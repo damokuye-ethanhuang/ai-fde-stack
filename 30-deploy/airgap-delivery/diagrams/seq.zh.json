@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "方案二：内网仓库 + 跳板机的部署时序",
+    "title": "方案二：用交付目录里的脚本完成部署",
     "output": "seq.zh.html",
     "locale": "zh-CN",
     "quality_profile": "showcase"
@@ -10,109 +10,154 @@
   "participants": [
     {
       "id": "eng",
-      "type": "external",
-      "label": "交付工程师",
-      "sublabel": "现场"
-    },
-    {
-      "id": "jump",
-      "type": "security",
-      "label": "跳板机",
-      "sublabel": "客户内网"
+      "type": "frontend",
+      "label": "工程师电脑",
+      "sublabel": "交付目录"
     },
     {
       "id": "reg",
       "type": "database",
       "label": "内网仓库",
-      "sublabel": "SWR / Harbor"
+      "sublabel": "Harbor / SWR"
     },
     {
       "id": "k8s",
       "type": "cloud",
-      "label": "CCE / K8s",
-      "sublabel": "集群"
+      "label": "K8s 集群",
+      "sublabel": "命名空间 litellm"
+    },
+    {
+      "id": "deps",
+      "type": "external",
+      "label": "依赖服务",
+      "sublabel": "PostgreSQL · Redis · 模型"
     }
   ],
   "segments": [
     {
-      "from": 165,
-      "to": 260,
-      "label": "镜像入库"
+      "from": 170,
+      "to": 226,
+      "label": "检查"
     },
     {
-      "from": 270,
-      "to": 365,
+      "from": 240,
+      "to": 296,
+      "label": "推镜像"
+    },
+    {
+      "from": 310,
+      "to": 450,
       "label": "安装"
     },
     {
-      "from": 375,
-      "to": 445,
+      "from": 464,
+      "to": 576,
       "label": "验证"
     }
   ],
   "messages": [
     {
-      "id": "m1",
+      "id": "m0",
       "from": "eng",
-      "to": "jump",
-      "y": 180,
-      "label": "拷入离线包，sha256sum -c",
+      "to": "k8s",
+      "y": 185,
+      "label": "00 检查集群与命名空间",
       "variant": "default"
     },
     {
-      "id": "m2",
-      "from": "jump",
+      "id": "m1",
+      "from": "eng",
       "to": "reg",
-      "y": 210,
-      "label": "推镜像（skopeo / docker push）",
+      "y": 213,
+      "label": "00 登录仓库（skopeo login）",
+      "variant": "security"
+    },
+    {
+      "id": "m2",
+      "from": "eng",
+      "to": "reg",
+      "y": 255,
+      "label": "10 推镜像（skopeo copy）",
       "variant": "emphasis"
     },
     {
       "id": "m3",
       "from": "reg",
-      "to": "jump",
-      "y": 240,
-      "label": "读回 manifest，digest 一致",
+      "to": "eng",
+      "y": 283,
+      "label": "读回 digest，与清单一致",
       "variant": "return"
     },
     {
       "id": "m4",
-      "from": "jump",
+      "from": "eng",
       "to": "k8s",
-      "y": 285,
-      "label": "建命名空间 + imagePullSecret",
+      "y": 325,
+      "label": "20 创建 regcred + litellm-env",
       "variant": "security"
     },
     {
       "id": "m5",
-      "from": "jump",
+      "from": "eng",
       "to": "k8s",
-      "y": 315,
-      "label": "helm upgrade --install",
+      "y": 353,
+      "label": "30 helm upgrade --install",
       "variant": "emphasis"
     },
     {
       "id": "m6",
       "from": "k8s",
       "to": "reg",
-      "y": 345,
-      "label": "节点按需拉镜像",
+      "y": 381,
+      "label": "节点拉 LiteLLM 镜像",
       "variant": "dashed"
     },
     {
       "id": "m7",
-      "from": "jump",
-      "to": "k8s",
-      "y": 395,
-      "label": "冒烟测试：调用业务接口",
+      "from": "k8s",
+      "to": "deps",
+      "y": 409,
+      "label": "迁移 Job 连接 PostgreSQL",
       "variant": "default"
     },
     {
       "id": "m8",
+      "from": "deps",
+      "to": "k8s",
+      "y": 437,
+      "label": "迁移完成，Pod 就绪",
+      "variant": "return"
+    },
+    {
+      "id": "m9",
+      "from": "eng",
+      "to": "k8s",
+      "y": 479,
+      "label": "40 调用 /v1/chat/completions",
+      "variant": "default"
+    },
+    {
+      "id": "m10",
+      "from": "k8s",
+      "to": "deps",
+      "y": 507,
+      "label": "转发到模型服务",
+      "variant": "default"
+    },
+    {
+      "id": "m11",
+      "from": "deps",
+      "to": "k8s",
+      "y": 535,
+      "label": "模型返回",
+      "variant": "return"
+    },
+    {
+      "id": "m12",
       "from": "k8s",
       "to": "eng",
-      "y": 425,
-      "label": "通过：交付完成",
+      "y": 563,
+      "label": "200：冒烟测试通过",
       "variant": "return"
     }
   ]

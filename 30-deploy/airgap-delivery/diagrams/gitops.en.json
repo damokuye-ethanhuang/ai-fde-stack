@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Option 3: GitOps inside the customer network",
+    "title": "Option 3: managing LiteLLM with GitOps inside the customer network",
     "output": "gitops.en.html",
     "locale": "en",
     "quality_profile": "showcase"
@@ -17,9 +17,9 @@
   "components": [
     {
       "id": "pkg",
-      "type": "external",
-      "label": "Offline bundle",
-      "sublabel": "across the gap",
+      "type": "frontend",
+      "label": "Engineer's laptop",
+      "sublabel": "Delivery directory",
       "row": 1,
       "col": 0,
       "size": [
@@ -31,7 +31,7 @@
       "id": "reg",
       "type": "database",
       "label": "Internal registry",
-      "sublabel": "SWR / Harbor",
+      "sublabel": "Harbor / SWR",
       "row": 0,
       "col": 1,
       "size": [
@@ -66,8 +66,8 @@
     {
       "id": "k8s",
       "type": "cloud",
-      "label": "CCE / K8s cluster",
-      "sublabel": "several environments",
+      "label": "K8s cluster",
+      "sublabel": "LiteLLM dev / test / prod",
       "row": 0,
       "col": 2,
       "size": [
@@ -90,9 +90,10 @@
   ],
   "boundaries": [
     {
-      "kind": "region",
-      "label": "Customer network (no internet)",
+      "kind": "security-group",
+      "label": "Customer network: no internet access",
       "wraps": [
+        "pkg",
         "reg",
         "git",
         "argo",
@@ -110,7 +111,7 @@
     {
       "from": "pkg",
       "to": "git",
-      "label": "commit config",
+      "label": "commit values",
       "variant": "emphasis"
     },
     {

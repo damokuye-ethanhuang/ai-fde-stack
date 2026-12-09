@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 810 626" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14" style="--flow-cycle: 6.059s; width: 810px; height: 626px; min-width: 0px;" width="810" height="626" xmlns="http://www.w3.org/2000/svg" data-theme="light"><style>
+<svg viewBox="0 0 810 514" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14" style="--flow-cycle: 4.581s; width: 810px; height: 514px; min-width: 0px;" width="810" height="514" xmlns="http://www.w3.org/2000/svg" data-theme="light"><style>
 /*
 JetBrains Mono variable WOFF2 subsets from Google Fonts service revision v24.
 These fixed bytes are shared by the viewer and its SVG/raster exports.
@@ -443,143 +443,126 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
 }
 @keyframes archify-relay-ripple { 
   0% { r: 2px; opacity: var(--flow-peak, 0.6); }
-  12.378%, 100% { r: 20px; opacity: 0; }
+  16.371%, 100% { r: 20px; opacity: 0; }
 }
 @keyframes archify-relay-comet-0 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.386% { opacity: var(--flow-peak, 0.9); }
-  6.932% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  9.572%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  1.834% { opacity: var(--flow-peak, 0.9); }
+  9.168% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  12.66%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-0 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  6.932% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  21.785%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  9.168% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  28.813%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-1 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.386% { opacity: var(--flow-peak, 0.9); }
-  6.932% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  9.572%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  1.834% { opacity: var(--flow-peak, 0.9); }
+  9.168% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  12.66%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-1 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  6.932% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  21.785%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  9.168% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  28.813%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-2 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.386% { opacity: var(--flow-peak, 0.9); }
-  6.932% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  9.572%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  1.834% { opacity: var(--flow-peak, 0.9); }
+  9.168% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  12.66%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-2 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  6.932% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  21.785%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  9.168% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  28.813%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-3 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.386% { opacity: var(--flow-peak, 0.9); }
-  6.932% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  9.572%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  1.834% { opacity: var(--flow-peak, 0.9); }
+  9.168% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  12.66%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-3 { 
-  0%, 2.079% { opacity: 0; }
-  6.932% { opacity: var(--flow-peak, 0.3); }
-  21.785%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
+  9.168% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  28.813%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-4 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.386% { opacity: var(--flow-peak, 0.9); }
-  6.932% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  9.572%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  2.619% { opacity: var(--flow-peak, 0.9); }
+  15.745% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  19.237%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-4 { 
-  0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  6.932% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  21.785%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  0%, 4.723% { opacity: 0; }
+  15.745% { opacity: var(--flow-peak, 0.3); }
+  35.39%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-5 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.386% { opacity: var(--flow-peak, 0.9); }
-  6.932% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  9.572%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  1.834% { opacity: var(--flow-peak, 0.9); }
+  9.168% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  12.66%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-5 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  6.932% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  21.785%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  9.168% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  28.813%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-6 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.386% { opacity: var(--flow-peak, 0.9); }
-  6.932% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  9.572%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  1.834% { opacity: var(--flow-peak, 0.9); }
+  9.168% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  12.66%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-6 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  6.932% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  21.785%, 100% { stroke-dashoffset: 0px; opacity: 0; }
-}
-@keyframes archify-relay-comet-7 { 
-  0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.98% { opacity: var(--flow-peak, 0.9); }
-  10.55% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  13.19%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
-}
-@keyframes archify-relay-wake-7 { 
-  0%, 3.165% { opacity: 0; }
-  10.55% { opacity: var(--flow-peak, 0.3); }
-  25.403%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  9.168% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  28.813%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-node-0 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
   0% { filter: var(--ambient-node-base-filter, none); }
-  1.98%, 6.932% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  19.804% { filter: var(--ambient-node-base-filter, none); }
+  2.619%, 9.168% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  26.193% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-1 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  6.932% { filter: var(--ambient-node-base-filter, none); }
-  8.912%, 13.863% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  26.736% { filter: var(--ambient-node-base-filter, none); }
+  9.168% { filter: var(--ambient-node-base-filter, none); }
+  11.787%, 18.335% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  35.361% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-2 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  15.514% { filter: var(--ambient-node-base-filter, none); }
-  17.494%, 22.445% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  35.318% { filter: var(--ambient-node-base-filter, none); }
+  20.518% { filter: var(--ambient-node-base-filter, none); }
+  23.137%, 29.686% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  46.711% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-3 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  24.095% { filter: var(--ambient-node-base-filter, none); }
-  26.076%, 31.027% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  43.9% { filter: var(--ambient-node-base-filter, none); }
+  31.868% { filter: var(--ambient-node-base-filter, none); }
+  34.488%, 41.036% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  58.062% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-4 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  32.677% { filter: var(--ambient-node-base-filter, none); }
-  34.658%, 39.609% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  52.482% { filter: var(--ambient-node-base-filter, none); }
+  31.868% { filter: var(--ambient-node-base-filter, none); }
+  34.488%, 41.036% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  58.062% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-5 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  41.259% { filter: var(--ambient-node-base-filter, none); }
-  43.24%, 48.191% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  61.064% { filter: var(--ambient-node-base-filter, none); }
+  43.219% { filter: var(--ambient-node-base-filter, none); }
+  45.838%, 52.387% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  69.412% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-6 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  49.841% { filter: var(--ambient-node-base-filter, none); }
-  51.822%, 56.773% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  69.646% { filter: var(--ambient-node-base-filter, none); }
-}
-@keyframes archify-relay-node-7 { 
-  0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  49.841% { filter: var(--ambient-node-base-filter, none); }
-  51.822%, 56.773% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  69.646% { filter: var(--ambient-node-base-filter, none); }
+  43.219% { filter: var(--ambient-node-base-filter, none); }
+  45.838%, 52.387% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  69.412% { filter: var(--ambient-node-base-filter, none); }
 }
 svg[data-node-ui] [data-node-id] &gt; rect:not(.c-mask) { stroke-width: 1.25px; }
 :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] &gt; rect:not(.c-mask).c-frontend { fill: color-mix(in srgb, var(--frontend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--frontend-stroke) 72%, var(--mask)); }
@@ -601,7 +584,7 @@ svg[data-node-ui] g[data-edge-from] &gt; rect.c-mask { rx: 7px; stroke: var(--la
 svg[data-node-ui][data-preset="blueprint"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] &gt; rect.c-mask, .phase-chip) { rx: 2px; }
 svg[data-node-ui][data-preset="editorial"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] &gt; rect.c-mask, .phase-chip) { rx: 3px; }
 :root, svg { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec; --text: #111827; --text-muted: #5b6474; --text-dim: #9aa3b2; --text-faint: #6b7280; --panel: #ffffff; --panel-border: #e5e7eb; --lane-fill: rgba(248, 250, 252, 0.65); --lane-stroke: #cbd5e1; --arrow: #64748b; --arrow-emphasis: #059669; --arrow-security: #b43b57; --arrow-dashed: #6d4fc2; --edge-label: #5b6474; --mask: #ffffff; --frontend-fill: rgba(34, 211, 238, 0.15); --frontend-stroke: #0891b2; --backend-fill: rgba(52, 211, 153, 0.18); --backend-stroke: #059669; --database-fill: rgba(167, 139, 250, 0.2); --database-stroke: #7c3aed; --cloud-fill: rgba(251, 191, 36, 0.18); --cloud-stroke: #d97706; --security-fill: rgba(251, 113, 133, 0.15); --security-stroke: #e11d48; --messagebus-fill: rgba(251, 146, 60, 0.15); --messagebus-stroke: #ea580c; --external-fill: rgba(148, 163, 184, 0.18); --external-stroke: #64748b; --toolbar-bg: rgba(255, 255, 255, 0.92); --toolbar-border: #cbd5e1; --toolbar-text: #334155; --toolbar-hover: #ffffff; --toolbar-menu-bg: #ffffff; --reader-accent: #077f9c; --flow-cycle: ; --flow-halo-peak: ; --flow-glow-peak: ; --flow-tail-peak: ; --flow-head-peak: ; --flow-wake-peak: ; --flow-ripple-peak: ; --flow-peak: ; }
-</style><rect x="0" y="0" width="810" height="626" fill="#f4f5f7"/><metadata id="archify-software-notices">NOTICE
+</style><rect x="0" y="0" width="810" height="514" fill="#f4f5f7"/><metadata id="archify-software-notices">NOTICE
 Archify
 Copyright (c) 2026 tt-a1i (Archify)
 Copyright (c) 2025 Cocoon AI
@@ -967,7 +950,7 @@ The Atlas 3D view includes the unmodified minified build of
 License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
-        <title id="archify-diagram-title">离线部署全景：构建侧 → 跨越隔离 → 客户侧</title>
+        <title id="archify-diagram-title">以部署 LiteLLM 为例：事前准备 → 工程师电脑接入客户内网 → 推镜像并安装</title>
         <desc id="archify-diagram-description">由 Archify 生成的架构图。</desc>
         <!-- Definitions -->
         <defs>
@@ -1013,212 +996,188 @@ opened. The complete license is preserved in
         <rect width="100%" height="100%" fill="url(#grid)"/>
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="① 构建侧（有网）" x="10" y="50" width="760" height="112" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="公司网络：事前准备" x="10" y="50" width="500" height="112" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="1" data-composition-frame-label="② 跨越隔离（人工 / 单向）" x="270" y="182" width="500" height="112" rx="8" class="c-security-group" stroke-width="1"/>
-
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="③ 客户内网（无外网）" x="270" y="314" width="500" height="244" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="1" data-composition-frame-label="客户内网：不能访问互联网" x="10" y="192" width="760" height="254" rx="8" class="c-security-group" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
           <path data-graph-role="automatic-crossover-underlay" d="M 220 111 L 300 111" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ci" data-edge-to="reg1" data-edge-label="推送制品" data-edge-key="0" data-composition-points="220,111;300,111" data-composition-crossover="halo" data-composition-independent="true" d="M 220 111 L 300 111" class="a-default" data-animate="edge" style="--step: 0;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="reg1" data-edge-to="dir" data-edge-label="打包 + 自检" data-edge-key="0" data-composition-points="220,111;300,111" data-composition-crossover="halo" data-composition-independent="true" d="M 220 111 L 300 111" class="a-default" data-animate="edge" style="--step: 0;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 480 111 L 560 111" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="reg1" data-edge-to="pkg" data-edge-label="打包" data-edge-key="1" data-composition-points="480,111;560,111" data-composition-crossover="halo" data-composition-independent="true" d="M 480 111 L 560 111" class="a-default" data-animate="edge" style="--step: 1;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 390 142 L 390 222" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="dir" data-edge-to="laptop" data-edge-label="带入现场" data-edge-key="1" data-composition-points="390,142;390,222" data-composition-crossover="halo" data-composition-independent="true" d="M 390 142 L 390 222" class="a-emphasis" data-animate="edge" style="--step: 1;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 650 142 L 650 212" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="pkg" data-edge-to="media" data-edge-label="拷出" data-edge-key="2" data-composition-points="650,142;650,212" data-composition-crossover="halo" data-composition-independent="true" d="M 650 142 L 650 212" class="a-emphasis" data-animate="edge" style="--step: 2;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 480 246 L 560 246" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="laptop" data-edge-to="reg2" data-edge-label="推镜像" data-edge-key="2" data-composition-points="480,246;560,246" data-composition-crossover="halo" data-composition-independent="true" d="M 480 246 L 560 246" class="a-default" data-animate="edge" style="--step: 2;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 560 243 L 480 243" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="media" data-edge-to="scan" data-edge-label="送检" data-edge-key="3" data-composition-points="560,243;480,243" data-composition-crossover="halo" data-composition-independent="true" d="M 560 243 L 480 243" class="a-security" data-animate="edge" style="--step: 3;" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 390 284 L 390 364" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="laptop" data-edge-to="k8s" data-edge-label="helm 安装" data-edge-key="3" data-composition-points="390,284;390,364" data-composition-crossover="halo" data-composition-independent="true" d="M 390 284 L 390 364" class="a-emphasis" data-animate="edge" style="--step: 3;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 390 274 L 390 344" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="scan" data-edge-to="bastion" data-edge-label="放行" data-edge-key="4" data-composition-points="390,274;390,344" data-composition-crossover="halo" data-composition-independent="true" d="M 390 274 L 390 344" class="a-emphasis" data-animate="edge" style="--step: 4;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 480 388 L 512 388 Q 520 388 520 380 L 520 268 Q 520 260 528 260 L 560 260" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k8s" data-edge-to="reg2" data-edge-label="拉镜像" data-edge-key="4" data-composition-points="480,388;520,388;520,260;560,260" data-composition-crossover="halo" data-composition-independent="true" d="M 480 388 L 512 388 Q 520 388 520 380 L 520 268 Q 520 260 528 260 L 560 260" class="a-dashed" data-animate="edge" style="--step: 4;" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 480 368 L 560 368" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="bastion" data-edge-to="reg2" data-edge-label="推镜像" data-edge-key="5" data-composition-points="480,368;560,368" data-composition-crossover="halo" data-composition-independent="true" d="M 480 368 L 560 368" class="a-default" data-animate="edge" style="--step: 5;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 300 395 L 220 395" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k8s" data-edge-to="db" data-edge-label="读写" data-edge-key="5" data-composition-points="300,395;220,395" data-composition-crossover="halo" data-composition-independent="true" d="M 300 395 L 220 395" class="a-default" data-animate="edge" style="--step: 5;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 390 406 L 390 476" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="bastion" data-edge-to="k8s" data-edge-label="安装 / 升级" data-edge-key="6" data-composition-points="390,406;390,476" data-composition-crossover="halo" data-composition-independent="true" d="M 390 406 L 390 476" class="a-emphasis" data-animate="edge" style="--step: 6;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        </g>
-        <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 480 492 L 568 492 Q 576 492 576 484 L 576 406" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="k8s" data-edge-to="reg2" data-edge-label="拉镜像" data-edge-key="7" data-composition-points="480,492;576,492;576,406" data-composition-crossover="halo" data-composition-independent="true" d="M 480 492 L 568 492 Q 576 492 576 484 L 576 406" class="a-dashed" data-animate="edge" style="--step: 7;" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 480 402 L 560 402" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k8s" data-edge-to="model" data-edge-label="转发请求" data-edge-key="6" data-composition-points="480,402;560,402" data-composition-crossover="halo" data-composition-independent="true" d="M 480 402 L 560 402" class="a-default" data-animate="edge" style="--step: 6;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
 
         <!-- Components -->
-        <g id="node-ci" data-node-id="ci" data-node-label="CI 流水线" tabindex="0" role="button" aria-label="聚焦CI 流水线，构建 · 扫描 · SBOM · 签名, ① 构建侧（有网）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="构建 · 扫描 · SBOM · 签名" data-node-context="① 构建侧（有网）">
-          <title>CI 流水线 · 构建 · 扫描 · SBOM · 签名 · ① 构建侧（有网）</title>
+        <g id="node-reg1" data-node-id="reg1" data-node-label="公司制品仓库" tabindex="0" role="button" aria-label="聚焦公司制品仓库，LiteLLM 镜像 + chart, 公司网络：事前准备" aria-pressed="false" data-node-kind="database" data-node-sublabel="LiteLLM 镜像 + chart" data-node-context="公司网络：事前准备">
+          <title>公司制品仓库 · LiteLLM 镜像 + chart · 公司网络：事前准备</title>
           <rect x="40" y="80" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="40" y="80" width="180" height="62" rx="8" class="c-backend" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(46 86) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" x="130" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">CI 流水线</text>
-        <text x="130" y="125" class="t-muted" font-size="10.5" text-anchor="middle">构建 · 扫描 · SBOM · 签名</text>
-        </g>
-
-        <g id="node-reg1" data-node-id="reg1" data-node-label="公司镜像仓库" tabindex="0" role="button" aria-label="聚焦公司镜像仓库，镜像 + chart, ① 构建侧（有网）" aria-pressed="false" data-node-kind="database" data-node-sublabel="镜像 + chart" data-node-context="① 构建侧（有网）">
-          <title>公司镜像仓库 · 镜像 + chart · ① 构建侧（有网）</title>
-          <rect x="300" y="80" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="300" y="80" width="180" height="62" rx="8" class="c-database" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(306 86) scale(0.6875)">
+          <rect x="40" y="80" width="180" height="62" rx="8" class="c-database" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(46 86) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="390" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">公司镜像仓库</text>
-        <text x="390" y="125" class="t-muted" font-size="10.5" text-anchor="middle">镜像 + chart</text>
+          <text data-node-label="" x="130" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">公司制品仓库</text>
+        <text x="130" y="125" class="t-muted" font-size="10.5" text-anchor="middle">LiteLLM 镜像 + chart</text>
         </g>
 
-        <g id="node-pkg" data-node-id="pkg" data-node-label="离线包" tabindex="0" role="button" aria-label="聚焦离线包，镜像 · chart · values · 校验和, ① 构建侧（有网）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="镜像 · chart · values · 校验和" data-node-context="① 构建侧（有网）">
-          <title>离线包 · 镜像 · chart · values · 校验和 · ① 构建侧（有网）</title>
-          <rect x="560" y="80" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="560" y="80" width="180" height="62" rx="8" class="c-backend" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(566 86) scale(0.6875)">
+        <g id="node-dir" data-node-id="dir" data-node-label="交付目录" tabindex="0" role="button" aria-label="聚焦交付目录，镜像 · chart · values · 脚本, 公司网络：事前准备" aria-pressed="false" data-node-kind="backend" data-node-sublabel="镜像 · chart · values · 脚本" data-node-context="公司网络：事前准备">
+          <title>交付目录 · 镜像 · chart · values · 脚本 · 公司网络：事前准备</title>
+          <rect x="300" y="80" width="180" height="62" rx="8" class="c-mask"/>
+          <rect x="300" y="80" width="180" height="62" rx="8" class="c-backend" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(306 86) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="650" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">离线包</text>
-        <text x="650" y="125" class="t-muted" font-size="9.5" text-anchor="middle">镜像 · chart · values · 校验和</text>
+          <text data-node-label="" x="390" y="109" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">交付目录</text>
+        <text x="390" y="125" class="t-muted" font-size="10.2" text-anchor="middle">镜像 · chart · values · 脚本</text>
         </g>
 
-        <g id="node-media" data-node-id="media" data-node-label="介质 / 光闸" tabindex="0" role="button" aria-label="聚焦介质 / 光闸，U 盘 · 摆渡机 · 单向传输, ② 跨越隔离（人工 / 单向）" aria-pressed="false" data-node-kind="external" data-node-sublabel="U 盘 · 摆渡机 · 单向传输" data-node-context="② 跨越隔离（人工 / 单向）">
-          <title>介质 / 光闸 · U 盘 · 摆渡机 · 单向传输 · ② 跨越隔离（人工 / 单向）</title>
-          <rect x="560" y="212" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="560" y="212" width="180" height="62" rx="8" class="c-external" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(566 218) scale(0.6875)">
+        <g id="node-laptop" data-node-id="laptop" data-node-label="工程师电脑" tabindex="0" role="button" aria-label="聚焦工程师电脑，已接入客户网络, 客户内网：不能访问互联网" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="已接入客户网络" data-node-context="客户内网：不能访问互联网">
+          <title>工程师电脑 · 已接入客户网络 · 客户内网：不能访问互联网</title>
+          <rect x="300" y="222" width="180" height="62" rx="8" class="c-mask"/>
+          <rect x="300" y="222" width="180" height="62" rx="8" class="c-frontend" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(306 228) scale(0.6875)">
+            <rect x="2" y="3" width="12" height="10" rx="2"/>
+            <path d="M2 6.5h12"/>
+            <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+            <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" x="390" y="251" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">工程师电脑</text>
+        <text x="390" y="267" class="t-muted" font-size="10.5" text-anchor="middle">已接入客户网络</text>
+        </g>
+
+        <g id="node-reg2" data-node-id="reg2" data-node-label="内网镜像仓库" tabindex="0" role="button" aria-label="聚焦内网镜像仓库，Harbor / SWR, 客户内网：不能访问互联网" aria-pressed="false" data-node-kind="database" data-node-sublabel="Harbor / SWR" data-node-context="客户内网：不能访问互联网">
+          <title>内网镜像仓库 · Harbor / SWR · 客户内网：不能访问互联网</title>
+          <rect x="560" y="222" width="180" height="62" rx="8" class="c-mask"/>
+          <rect x="560" y="222" width="180" height="62" rx="8" class="c-database" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(566 228) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" x="650" y="251" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">内网镜像仓库</text>
+        <text x="650" y="267" class="t-muted" font-size="10.5" text-anchor="middle">Harbor / SWR</text>
+        </g>
+
+        <g id="node-k8s" data-node-id="k8s" data-node-label="K8s 集群" tabindex="0" role="button" aria-label="聚焦K8s 集群，LiteLLM Pod × 3, 客户内网：不能访问互联网" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="LiteLLM Pod × 3" data-node-context="客户内网：不能访问互联网">
+          <title>K8s 集群 · LiteLLM Pod × 3 · 客户内网：不能访问互联网</title>
+          <rect x="300" y="364" width="180" height="62" rx="8" class="c-mask"/>
+          <rect x="300" y="364" width="180" height="62" rx="8" class="c-cloud" data-animate="node" style="--step: 4; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(306 370) scale(0.6875)">
+            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+          </g>
+          <text data-node-label="" x="390" y="393" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">K8s 集群</text>
+        <text x="390" y="409" class="t-muted" font-size="9" text-anchor="middle">LiteLLM Pod × 3</text>
+        </g>
+
+        <g id="node-db" data-node-id="db" data-node-label="PostgreSQL · Redis" tabindex="0" role="button" aria-label="聚焦PostgreSQL · Redis，客户提供, 客户内网：不能访问互联网" aria-pressed="false" data-node-kind="database" data-node-sublabel="客户提供" data-node-context="客户内网：不能访问互联网">
+          <title>PostgreSQL · Redis · 客户提供 · 客户内网：不能访问互联网</title>
+          <rect x="40" y="364" width="180" height="62" rx="8" class="c-mask"/>
+          <rect x="40" y="364" width="180" height="62" rx="8" class="c-database" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(46 370) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" x="130" y="393" class="t-primary" font-size="12.2" font-weight="600" text-anchor="middle">PostgreSQL · Redis</text>
+        <text x="130" y="409" class="t-muted" font-size="10.5" text-anchor="middle">客户提供</text>
+        </g>
+
+        <g id="node-model" data-node-id="model" data-node-label="模型服务" tabindex="0" role="button" aria-label="聚焦模型服务，内网推理端点, 客户内网：不能访问互联网" aria-pressed="false" data-node-kind="external" data-node-sublabel="内网推理端点" data-node-context="客户内网：不能访问互联网">
+          <title>模型服务 · 内网推理端点 · 客户内网：不能访问互联网</title>
+          <rect x="560" y="364" width="180" height="62" rx="8" class="c-mask"/>
+          <rect x="560" y="364" width="180" height="62" rx="8" class="c-external" data-animate="node" style="--step: 7; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(566 370) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" x="650" y="241" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">介质 / 光闸</text>
-        <text x="650" y="257" class="t-muted" font-size="10.5" text-anchor="middle">U 盘 · 摆渡机 · 单向传输</text>
-        </g>
-
-        <g id="node-scan" data-node-id="scan" data-node-label="客户安全检查" tabindex="0" role="button" aria-label="聚焦客户安全检查，杀毒 · sha256 · 审批, ② 跨越隔离（人工 / 单向）" aria-pressed="false" data-node-kind="security" data-node-sublabel="杀毒 · sha256 · 审批" data-node-context="② 跨越隔离（人工 / 单向）">
-          <title>客户安全检查 · 杀毒 · sha256 · 审批 · ② 跨越隔离（人工 / 单向）</title>
-          <rect x="300" y="212" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="300" y="212" width="180" height="62" rx="8" class="c-security" data-animate="node" style="--step: 4; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(306 218) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
-          </g>
-          <text data-node-label="" x="390" y="241" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">客户安全检查</text>
-        <text x="390" y="257" class="t-muted" font-size="10.5" text-anchor="middle">杀毒 · sha256 · 审批</text>
-        </g>
-
-        <g id="node-bastion" data-node-id="bastion" data-node-label="跳板机" tabindex="0" role="button" aria-label="聚焦跳板机，kubectl · helm · skopeo, ③ 客户内网（无外网）" aria-pressed="false" data-node-kind="security" data-node-sublabel="kubectl · helm · skopeo" data-node-context="③ 客户内网（无外网）">
-          <title>跳板机 · kubectl · helm · skopeo · ③ 客户内网（无外网）</title>
-          <rect x="300" y="344" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="300" y="344" width="180" height="62" rx="8" class="c-security" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(306 350) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
-          </g>
-          <text data-node-label="" x="390" y="373" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">跳板机</text>
-        <text x="390" y="389" class="t-muted" font-size="10.5" text-anchor="middle">kubectl · helm · skopeo</text>
-        </g>
-
-        <g id="node-reg2" data-node-id="reg2" data-node-label="内网镜像仓库" tabindex="0" role="button" aria-label="聚焦内网镜像仓库，SWR / Harbor, ③ 客户内网（无外网）" aria-pressed="false" data-node-kind="database" data-node-sublabel="SWR / Harbor" data-node-context="③ 客户内网（无外网）">
-          <title>内网镜像仓库 · SWR / Harbor · ③ 客户内网（无外网）</title>
-          <rect x="560" y="344" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="560" y="344" width="180" height="62" rx="8" class="c-database" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(566 350) scale(0.6875)">
-            <ellipse cx="8" cy="4" rx="5" ry="2"/>
-            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
-          </g>
-          <text data-node-label="" x="650" y="373" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">内网镜像仓库</text>
-        <text x="650" y="389" class="t-muted" font-size="10.5" text-anchor="middle">SWR / Harbor</text>
-        </g>
-
-        <g id="node-k8s" data-node-id="k8s" data-node-label="CCE / K8s 集群" tabindex="0" role="button" aria-label="聚焦CCE / K8s 集群，小规模现场：K3s, ③ 客户内网（无外网）" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="小规模现场：K3s" data-node-context="③ 客户内网（无外网）">
-          <title>CCE / K8s 集群 · 小规模现场：K3s · ③ 客户内网（无外网）</title>
-          <rect x="300" y="476" width="180" height="62" rx="8" class="c-mask"/>
-          <rect x="300" y="476" width="180" height="62" rx="8" class="c-cloud" data-animate="node" style="--step: 7; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(306 482) scale(0.6875)">
-            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
-          </g>
-          <text data-node-label="" x="390" y="505" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">CCE / K8s 集群</text>
-        <text x="390" y="521" class="t-muted" font-size="10.5" text-anchor="middle">小规模现场：K3s</text>
+          <text data-node-label="" x="650" y="393" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">模型服务</text>
+        <text x="650" y="409" class="t-muted" font-size="10.5" text-anchor="middle">内网推理端点</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-edge-from="ci" data-edge-to="reg1" data-edge-label="推送制品" data-edge-key="0">
-          <rect x="235.8" y="91" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="260" y="101" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">推送制品</text>
+        <g data-edge-from="reg1" data-edge-to="dir" data-edge-label="打包 + 自检" data-edge-key="0">
+          <rect x="228.6" y="91" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="260" y="101" class="t-edge-default" font-size="9.4" font-weight="500" text-anchor="middle">打包 + 自检</text>
         </g>
-        <g data-edge-from="reg1" data-edge-to="pkg" data-edge-label="打包" data-edge-key="1">
-          <rect x="505" y="91" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="520" y="101" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">打包</text>
+        <g data-edge-from="dir" data-edge-to="laptop" data-edge-label="带入现场" data-edge-key="1">
+          <rect x="335.6" y="175" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="359.8" y="185" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">带入现场</text>
         </g>
-        <g data-edge-from="pkg" data-edge-to="media" data-edge-label="拷出" data-edge-key="2">
-          <rect x="614" y="170" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="629" y="180" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">拷出</text>
+        <g data-edge-from="laptop" data-edge-to="reg2" data-edge-label="推镜像" data-edge-key="2">
+          <rect x="500.6" y="226" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="520" y="236" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">推镜像</text>
         </g>
-        <g data-edge-from="media" data-edge-to="scan" data-edge-label="送检" data-edge-key="3">
-          <rect x="505" y="223" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="520" y="233" class="t-edge-security" font-size="10" font-weight="500" text-anchor="middle">送检</text>
+        <g data-edge-from="laptop" data-edge-to="k8s" data-edge-label="helm 安装" data-edge-key="3">
+          <rect x="330.79999999999995" y="317" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+          <text x="357.4" y="327" class="t-edge-emphasis" font-size="9.4" font-weight="500" text-anchor="middle">helm 安装</text>
         </g>
-        <g data-edge-from="scan" data-edge-to="bastion" data-edge-label="放行" data-edge-key="4">
-          <rect x="354" y="302" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="369" y="312" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">放行</text>
+        <g data-edge-from="k8s" data-edge-to="reg2" data-edge-label="拉镜像" data-edge-key="4">
+          <rect x="500.6" y="304" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="520" y="314" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">拉镜像</text>
         </g>
-        <g data-edge-from="bastion" data-edge-to="reg2" data-edge-label="推镜像" data-edge-key="5">
-          <rect x="500.6" y="348" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="520" y="358" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">推镜像</text>
+        <g data-edge-from="k8s" data-edge-to="db" data-edge-label="读写" data-edge-key="5">
+          <rect x="245" y="375" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="260" y="385" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">读写</text>
         </g>
-        <g data-edge-from="bastion" data-edge-to="k8s" data-edge-label="安装 / 升级" data-edge-key="6">
-          <rect x="321.20000000000005" y="434" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="352.6" y="444" class="t-edge-emphasis" font-size="9.4" font-weight="500" text-anchor="middle">安装 / 升级</text>
-        </g>
-        <g data-edge-from="k8s" data-edge-to="reg2" data-edge-label="拉镜像" data-edge-key="7">
-          <rect x="556.6" y="429" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="576" y="439" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">拉镜像</text>
+        <g data-edge-from="k8s" data-edge-to="model" data-edge-label="转发请求" data-edge-key="6">
+          <rect x="495.8" y="412" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="520" y="422" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">转发请求</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="① 构建侧（有网）">
-          <rect data-graph-role="structural-frame-label-mask" x="14" y="60" width="96.39999999999999" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="18" y="73" class="t-cloud" font-size="9" font-weight="600">① 构建侧（有网）</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="公司网络：事前准备">
+          <rect data-graph-role="structural-frame-label-mask" x="14" y="60" width="107.2" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="18" y="73" class="t-cloud" font-size="9" font-weight="600">公司网络：事前准备</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="security-group" data-composition-frame-label="② 跨越隔离（人工 / 单向）">
-          <rect data-graph-role="structural-frame-label-mask" x="274" y="192" width="145" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="278" y="205" class="t-security" font-size="9" font-weight="600">② 跨越隔离（人工 / 单向）</text>
-        </g>
-
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="③ 客户内网（无外网）">
-          <rect data-graph-role="structural-frame-label-mask" x="398" y="324" width="118" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="402" y="337" class="t-cloud" font-size="9" font-weight="600">③ 客户内网（无外网）</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="security-group" data-composition-frame-label="客户内网：不能访问互联网">
+          <rect data-graph-role="structural-frame-label-mask" x="14" y="202" width="139.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="18" y="215" class="t-security" font-size="9" font-weight="600">客户内网：不能访问互联网</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="">
-          <text x="40" y="590" class="t-primary" font-size="12" font-weight="650">图例</text>
-          <g data-legend-semantic-kind="backend" data-legend-x="40" data-legend-baseline="610" data-legend-width="68">
-            <rect x="40" y="601" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="62" y="610" class="t-muted" font-size="10" font-weight="500">后端</text>
+          <text x="40" y="478" class="t-primary" font-size="12" font-weight="650">图例</text>
+          <g data-legend-semantic-kind="frontend" data-legend-x="40" data-legend-baseline="498" data-legend-width="68">
+            <rect x="40" y="489" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
+            <text x="62" y="498" class="t-muted" font-size="10" font-weight="500">前端</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-x="130" data-legend-baseline="610" data-legend-width="81">
-            <rect x="130" y="601" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="152" y="610" class="t-muted" font-size="10" font-weight="500">数据库</text>
+          <g data-legend-semantic-kind="backend" data-legend-x="130" data-legend-baseline="498" data-legend-width="68">
+            <rect x="130" y="489" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="152" y="498" class="t-muted" font-size="10" font-weight="500">后端</text>
           </g>
-          <g data-legend-semantic-kind="cloud" data-legend-x="233" data-legend-baseline="610" data-legend-width="81">
-            <rect x="233" y="601" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
-            <text x="255" y="610" class="t-muted" font-size="10" font-weight="500">云服务</text>
+          <g data-legend-semantic-kind="database" data-legend-x="220" data-legend-baseline="498" data-legend-width="81">
+            <rect x="220" y="489" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="242" y="498" class="t-muted" font-size="10" font-weight="500">数据库</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-x="336" data-legend-baseline="610" data-legend-width="68">
-            <rect x="336" y="601" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
-            <text x="358" y="610" class="t-muted" font-size="10" font-weight="500">安全</text>
+          <g data-legend-semantic-kind="cloud" data-legend-x="323" data-legend-baseline="498" data-legend-width="81">
+            <rect x="323" y="489" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
+            <text x="345" y="498" class="t-muted" font-size="10" font-weight="500">云服务</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-x="426" data-legend-baseline="610" data-legend-width="93">
-            <rect x="426" y="601" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="448" y="610" class="t-muted" font-size="10" font-weight="500">外部系统</text>
+          <g data-legend-semantic-kind="external" data-legend-x="426" data-legend-baseline="498" data-legend-width="93">
+            <rect x="426" y="489" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="448" y="498" class="t-muted" font-size="10" font-weight="500">外部系统</text>
           </g>
         </g>
       </svg>

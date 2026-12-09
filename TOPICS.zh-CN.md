@@ -82,7 +82,7 @@
 | L7-02 | Pod 与网络安全基线 | [中文](30-deploy/security/baseline.zh-CN.md) · [EN](30-deploy/security/baseline.md) | ✅ |
 | L7-03 | 气隙环境下的不停机升级 | — | 📝 |
 | L7-04 | 复盘：流式响应卡在半路 | — | 📝 |
-| L7-05 | 在客户内网 K8s 上部署容器化应用：事前准备、四种方案与推荐（以 LiteLLM 为例） | [中文](30-deploy/airgap-delivery/README.zh-CN.md) · [EN](30-deploy/airgap-delivery/README.md) | ✅ |
+| L7-05 | 在客户内网 K8s 上部署容器化应用：事前准备、三种方案与推荐（以 LiteLLM 为例） | [中文](30-deploy/airgap-delivery/README.zh-CN.md) · [EN](30-deploy/airgap-delivery/README.md) | ✅ |
 
 ## L8 成本与组织
 

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Option 2: deploying with the scripts in the delivery directory",
+    "title": "Option 1: deploying with the scripts in the delivery directory",
     "output": "seq.en.html",
     "locale": "en",
     "quality_profile": "showcase"

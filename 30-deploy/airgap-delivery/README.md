@@ -2,9 +2,10 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-When the customer network cannot reach the internet, there are four common ways to deploy a
-containerised application onto the customer's Kubernetes cluster: import images on each node, an
-internal registry plus Helm, GitOps inside the network, or the customer's own CI/CD. Using
+When the customer network cannot reach the internet, there are three common ways to deploy a
+containerised application onto the customer's Kubernetes cluster: the vendor pushes images to the
+internal registry and deploys with Helm, GitOps syncs inside the network, or the delivery goes to the
+customer's own CI/CD for them to release. Using
 **deploying the LiteLLM gateway** as the example, this note covers what to prepare beforehand, how
 each option works, what it costs, and which one to pick.
 
@@ -12,8 +13,8 @@ each option works, what it costs, and which one to pick.
 
 - **The customer already runs Kubernetes** (1.28 or later, CCE or self-built); neither the cluster nor
   the rest of the internal network can reach the internet.
-- **The internal network has an image registry** (**Harbor**, or **SWR** in a private cloud). Options 1
-  and 2 cover what to do when it does not.
+- **The internal network has an image registry** (**Harbor**, or **SWR** in a private cloud). Option 1
+  covers what to do when it does not.
 - **The engineer's laptop can join the customer network** (a cable on site or a customer VPN) and reach
   both the cluster API server and the registry. If the customer requires every operation to run on a
   **bastion**, copy the same delivery directory there; the steps do not change.
@@ -36,7 +37,7 @@ The work has two parts:
    into the internal registry, installs with Helm, and runs a smoke test.
 
 Nine times out of ten, how the site visit goes is decided by part one. The next chapter is a reusable
-preparation that all four options share.
+preparation that all three options share.
 
 ## Preparation
 
@@ -124,56 +125,12 @@ comm -23 /tmp/rendered.txt /tmp/listed.txt   # must print nothing
 In the LiteLLM chart the migration Job and the Deployment share one image, so the list has one entry.
 Init containers, sidecars and hook Jobs in other applications are exactly what this step catches.
 
-## Option 1: import images on each node
+## Option 1: internal registry + Helm (the vendor deploys)
 
-No registry: the image tar is imported straight into each node's container runtime, and Pods find the
-image locally.
+Images go into the customer's internal registry, nodes pull from it, and the vendor's engineer installs
+and upgrades with Helm from the laptop. This is the most common way to deploy on premises.
 
-**How:**
-
-1. Get SSH access to every node and copy `images/litellm-1.106.3.tar` to each.
-2. Import on every node. Kubernetes nodes usually run **containerd**, and the image must go into the
-   `k8s.io` namespace for the kubelet to see it:
-
-   ```bash
-   for node in $(cat nodes.txt); do
-     scp images/litellm-1.106.3.tar "$node":/tmp/
-     ssh "$node" sudo ctr -n k8s.io images import /tmp/litellm-1.106.3.tar
-   done
-   ```
-
-3. In values, use the imported image name, set `pullPolicy` to `IfNotPresent` or `Never`, and set no
-   `imagePullSecrets`.
-4. The rest matches option 2: `20-create-secrets.sh`, `30-install.sh`, `40-verify.sh`.
-
-**Where it breaks:**
-
-- **The kubelet garbage-collects images.** When node disk usage passes `imageGCHighThresholdPercent`
-  (85% by default), the kubelet deletes images no running container uses. Once a LiteLLM Pod is
-  evicted or recreated, its image may be gone and the Pod sits in `ErrImageNeverPull` or
-  `ImagePullBackOff`.
-- **New nodes have nothing.** After a scale-out or node replacement (managed node pools do this on
-  their own), the new node has no image.
-- **It needs SSH on every node.** Many customers grant Kubernetes access but no node login, which rules
-  this option out.
-- **Every upgrade repeats the import on every node.** Miss one and it is a latent failure.
-
-| Pros | Cons |
-|---|---|
-| No registry needed | Needs SSH on every node |
-| Fastest first run; fine for a POC | Images get garbage-collected; a recreated Pod may not start |
-| Easy to debug: the image is on the node | Scale-out and node replacement need a re-import |
-| | Upgrades repeat node by node and are easy to miss |
-
-**Fits**: no registry and none allowed, a short POC, few fixed nodes. A `nodeSelector` that pins
-LiteLLM to the imported nodes reduces surprises. For anything long-lived, move to option 2.
-
-## Option 2: internal registry + Helm
-
-Images go into the customer's internal registry, nodes pull from it, and the laptop installs and
-upgrades with Helm. This is the most common way to deploy on premises.
-
-![Option 2 step by step: verify, push images, create Secrets, install, verify](diagrams/seq.en.svg)
+![Option 1 step by step: verify, push images, create Secrets, install, verify](diagrams/seq.en.svg)
 
 **How** (each step is a script in the delivery directory):
 
@@ -219,8 +176,8 @@ Several practices from the LiteLLM deployment project go straight into these scr
 
 | Pros | Cons |
 |---|---|
-| Scale-out, node replacement and image GC do not matter; nodes pull for themselves | Needs a registry plus push and pull accounts |
-| No node SSH; Kubernetes and registry access are enough | Pull credentials to maintain; an expired account stops pulls |
+| Scale-out and node replacement do not matter; nodes pull for themselves | Needs a registry plus push and pull accounts |
+| A namespace and a registry account are enough; no node login | Pull credentials to maintain; an expired account stops pulls |
 | Helm keeps revisions; upgrade and rollback are one command each | Self-signed certificates must be trusted on both the laptop and the nodes |
 | Fully scripted; a new customer changes only `values-site.yaml` | |
 
@@ -234,13 +191,13 @@ If the internal network has **no** registry and the deployment is long-lived, br
 - **Hauler** (Rancher Government): collects images and charts into a local store; `hauler store serve`
   stands up a temporary registry on site. It only moves things; you still deploy with Helm.
 
-## Option 3: GitOps inside the network
+## Option 2: GitOps inside the network (the vendor commits, the cluster syncs)
 
-The customer runs a git server (Gitea / GitLab) and **Argo CD**. Images still go into the internal
-registry, but nobody runs `helm upgrade`: the chart and per-environment values are committed to
+The customer network has a git server (Gitea / GitLab) and **Argo CD**, set up and maintained by the
+vendor or already run by the customer's platform team. Images still go into the internal registry, but nobody runs `helm upgrade`: the chart and per-environment values are committed to
 internal git, Argo CD syncs the change and keeps checking that the cluster matches git.
 
-![Option 3: GitOps inside the customer network](diagrams/gitops.en.svg)
+![Option 2: GitOps inside the customer network](diagrams/gitops.en.svg)
 
 With LiteLLM: the customer has dev, test and prod gateways, one values file each. Upgrading LiteLLM
 means pushing the new image, changing the tag in values and committing; Argo CD syncs the environments
@@ -249,53 +206,117 @@ in turn. A hand edit in the cluster is detected and alerted.
 | Pros | Cons |
 |---|---|
 | Cheapest way to keep many environments identical | Git and Argo CD to run inside |
-| Every change is a commit; audit and rollback are the git log | Needs a customer platform team, or nobody uses it after six months |
+| Every change is a commit; audit and rollback are the git log | Who maintains it must be agreed up front, or nobody uses it after six months |
 | Hand edits in the cluster are detected | High setup cost; not worth it for one environment |
 
-**Fits**: many environments for one customer, frequent upgrades, and a platform team that already
-uses or will adopt GitOps.
+**Fits**: many environments for one customer, frequent upgrades, and a customer who lets the vendor
+run GitOps inside, or whose platform team already does.
 
-## Option 4: plug into the customer's CI/CD
+## Option 3: deliver into the customer's CI/CD (the customer runs the release)
 
-The customer has a central release platform (Jenkins, KubeSphere DevOps, ...) and every app must ship
-through it. You deliver images (into their registry) + a chart + deployment instructions, and their
-pipeline deploys. The delivery directory still applies; their release job replaces `30-install.sh`.
+The customer network has a central release platform (Jenkins, GitLab CI, KubeSphere DevOps, or the
+DevOps platform of their private cloud), and every app must ship through it. **The vendor does not
+deploy.** The vendor hands the delivery to the customer's artifact intake; scanning, admission,
+approval, the change window, test before prod, and the deployment itself are run by the customer's
+pipeline and process.
+
+![Option 3: the vendor delivers to the customer's artifact intake, the customer's pipeline runs the release](diagrams/cicd.en.svg)
+
+**Flow:**
+
+1. **The vendor submits the delivery**: upload the delivery directory to the intake the customer names
+   (an upload channel of their artifact repository, or import from media per their process).
+2. **The customer scans and admits it**: their security team scans the images, checks the SBOM and
+   checksums; on pass, images go into the internal registry and the chart into the artifact repository.
+3. **Wire up the pipeline (first time only)**: the customer's platform team builds the LiteLLM release
+   pipeline from the vendor's template and parameter guide. Environment parameters (registry, database,
+   model endpoint) and secrets are configured by the customer in their platform, never in the delivery.
+4. **The customer runs the release**: raise the change, get approval, deploy to test inside the change
+   window, verify, then prod. The pipeline runs `helm upgrade --install` or the platform's own deploy
+   task.
+5. **Verify and roll back**: the customer runs the vendor's `40-verify.sh`; on failure they follow the
+   rollback steps in the release notes (`helm rollback`). The vendor supports remotely or on site
+   during the window but does not operate anything.
+
+**The delivery** is the same directory as option 1, used differently:
+
+| File | Role in option 3 |
+|---|---|
+| `images/`, `charts/`, `images.txt`, `SHA256SUMS` | What the customer scans and admits |
+| `values/values-base.yaml` | Shared defaults; the customer layers their environment parameters on top |
+| `pipeline/` (new) | Pipeline templates (e.g. `Jenkinsfile`, `.gitlab-ci.yml`) and a parameter guide for first-time setup |
+| `RELEASE-NOTES.md` (new) | What changed, upgrade notes (e.g. database migration), rollback steps, expected duration |
+| `scripts/40-verify.sh`, `90-rollback.sh` | Handed to the customer to run |
+| `scripts/10-push-images.sh`, `30-install.sh` | Unused; replaced by the customer's intake and pipeline |
+
+**Who does what:**
+
+| Task | Vendor | Customer |
+|---|---|---|
+| Build images and chart, assemble the delivery directory | Owns | — |
+| Vulnerability scan, SBOM check, admission | Provides SBOM and checksums | Owns |
+| Pipeline template | Provides; helps with first setup | Owns rollout and upkeep |
+| Environment parameters and secrets | Provides the parameter guide | Owns configuration |
+| Change approval, release window, running the release | Provides release notes; supports in the window | Owns |
+| Post-release verification | Provides the script | Runs it |
+| Rollback decision | Advises | Decides and executes |
 
 | Pros | Cons |
 |---|---|
-| Fits the customer's change management and audit | The customer runs the deploy; debugging needs their help |
-| Routine upgrades can be handed over | Every platform differs; adaptation effort is unpredictable |
-| No long-term access to their environment | Some platforms take YAML, not Helm; render with `helm template` first |
+| Fits the customer's change management and audit; they keep full control of prod | The customer sets the pace; even hotfixes go through the process |
+| The vendor needs no production access, which eases security review | Debugging depends on the customer; the vendor cannot see the site |
+| Routine upgrades are handed over; no site visit each time | Every platform differs; the pipeline template needs adapting |
+| | Some platforms take plain YAML, not Helm; render with `helm template` before delivering |
 
-**Fits**: large state-owned enterprises, banks and others with a central release platform and change
-process.
+**Fits**: large state-owned enterprises, banks, carriers and others with a central release platform
+and change process that do not let vendors touch production.
 
-## The four options side by side
+## Option 2 vs option 3
 
-| | 1 Import on nodes | 2 Registry + Helm | 3 In-network GitOps | 4 Customer CI/CD |
-|---|---|---|---|---|
-| Customer provides | Node SSH | Registry accounts + K8s access | Registry + git + Argo CD | Their release platform |
-| First deployment effort | Low | Medium | High | Medium, depends on their platform |
-| Effort per upgrade | High (per node) | Low (one command) | Lowest (one commit) | Low (they run it) |
-| Scale-out / node replacement | Re-import | Unaffected | Unaffected | Unaffected |
-| Rollback | Manual | `helm rollback` | Revert the commit | Depends on their platform |
-| Consistency across environments | Poor | Medium | Good | Depends on their platform |
-| Demands on the customer team | Low | Basic operations | A platform team | A platform team |
-| Typical site | Short POC | Most on-premises deployments | Many environments, frequent upgrades | Central release platform |
+Both avoid an engineer typing `helm upgrade`, so they are easy to confuse. They answer different
+questions: option 2 is about **the deployment mechanism**, option 3 is about **who runs the release**.
+
+| | Option 2 in-network GitOps | Option 3 customer CI/CD |
+|---|---|---|
+| Who starts a release | The vendor commits to git (or the customer, as agreed) | The customer, through their change process |
+| Mechanism | Argo CD **continuously pulls** and converges the cluster to git | The pipeline **pushes once** and finishes |
+| A hand edit in the cluster | Detected and reverted or alerted | Ignored until the next release overwrites it |
+| Who owns the tooling | Usually the vendor sets it up and maintains it | The customer's platform team |
+| Vendor access needed | Commit access to internal git | Upload access to the artifact intake only |
+| Approval and release window | Git merge approval, coarse | Embedded in the customer's change process |
+| Typical customer | Many environments, frequent upgrades, happy for the vendor to run operations | Central release platform, vendor kept away from prod |
+
+They can also stack: the customer's release platform may run Argo CD underneath, with the pipeline
+only committing the new version to git. The mechanism is then GitOps, but the release still belongs
+to the customer, so the option 3 division of work applies.
+
+## The three options side by side
+
+| | Option 1 registry + Helm | Option 2 in-network GitOps | Option 3 customer CI/CD |
+|---|---|---|---|
+| Who deploys | The vendor's engineer | Argo CD, automatically | The customer's pipeline |
+| Customer provides | Registry account + namespace access | Registry + git + Argo CD | Their release platform and process |
+| First deployment effort | Medium | High | Medium, depends on their platform |
+| Effort per upgrade | Low (one command) | Lowest (one commit) | Low for the vendor; the customer runs the process |
+| Rollback | `helm rollback` | Revert the commit | The customer follows the release notes |
+| Consistency across environments | Medium | Good | Depends on their platform |
+| Vendor access to prod | Needed | Git commit access | None |
+| Typical site | Most on-premises deployments | Many environments, frequent upgrades | Central release platform, strict change management |
 
 ## Recommendation
 
-**Default to option 2: internal registry + Helm, with the delivery directory above.** Because:
+**Default to option 1: internal registry + Helm, with the delivery directory above.** Because:
 
-- It asks little of the customer: a registry account and access to one namespace, which nearly every
-  customer with Kubernetes can grant.
-- It does not depend on nodes; scale-out, replacement and image GC do not affect it.
-- It grows into option 3 (swap `helm upgrade` for Argo CD), and the delivery directory is already what
-  option 4 needs.
+- It asks little of the customer: a registry account and one namespace, which nearly every customer
+  with Kubernetes can grant.
+- Every step is scripted, the site is under control, and the vendor can debug directly.
+- It grows into the others: swap `helm upgrade` for Argo CD and it is option 2; add `pipeline/` and
+  `RELEASE-NOTES.md` to the delivery directory and it is option 3's delivery.
 
-Pick another option only when the conditions are clear: option 1 for a POC with no registry; option 3
-when there are many environments and a platform team; option 4 when the customer requires their
-platform.
+Pick another option when the conditions are clear: option 2 for many environments, frequent upgrades
+and a customer happy for the vendor to run operations; option 3 when the customer requires their
+release platform and keeps vendors away from prod. If the internal network has no registry, ask for a
+Harbor or bring one with Zarf / Hauler first, then choose as below.
 
 ![Choosing an option by what the customer already has](diagrams/decision.en.svg)
 
@@ -304,7 +325,7 @@ Argo CD to a customer with one environment and no platform team and you become i
 
 ### Deployment tool: why Helm
 
-In all four options the "describe and install the app" step is almost always **Helm**: LiteLLM's
+In all three options the "describe and install the app" step is almost always **Helm**: LiteLLM's
 Deployment, Service, Ingress, ConfigMap, migration Job and the rest are one chart; each customer gets
 one `values-site.yaml`; revisions and rollback are built in; Argo CD and most customer platforms take
 charts directly.
@@ -332,7 +353,6 @@ Listed by symptom, because that is what you search for on site.
 |---|---|---|
 | Some Pods `ImagePullBackOff` | Missing image: init containers, sidecars, hook Jobs not in the list | Reconcile the image list and rehearse on a test cluster with no internet access |
 | All Pods `ImagePullBackOff` with 401 / `unauthorized` | No pull credential in the namespace, or the account expired | Use a non-expiring robot account; create the Secret before installing |
-| Option 1: a recreated Pod cannot find its image | The kubelet garbage-collected it, or the Pod landed on a new node | Move to option 2; pin nodes with `nodeSelector` meanwhile |
 | `exec format error` | amd64 image on arm64 nodes (common in domestic-substitution sites: Kunpeng, Phytium) | Confirm node architecture beforehand; prepare matching images |
 | `x509: certificate signed by unknown authority` | Self-signed registry certificate not trusted by the laptop or the nodes | Get the CA beforehand; the customer adds it to containerd's trust on the nodes |
 | Migration Job fails, install times out | Wrong database address or password, or a network policy blocks the database | `00-preflight.sh` tests database and Redis reachability first |
@@ -353,9 +373,8 @@ Listed by symptom, because that is what you search for on site.
 | **Robot account** | A registry account for programs, scoped to push or pull only, that does not disappear when an employee leaves. |
 | **imagePullSecret** | A Kubernetes Secret with registry credentials that Pods reference to pull images; per namespace. |
 | **Tag vs digest** | A tag is a human name that can be moved; a digest is the content's sha256 and changes if the content does. |
-| **docker-archive** | The tar format `docker save` produces; both `skopeo` and `ctr` read it. |
-| **containerd / ctr** | The component that actually runs containers on a node, and its CLI; Kubernetes images live in the `k8s.io` namespace. |
-| **Image GC** | The kubelet deleting unused images under disk pressure, controlled by `imageGCHighThresholdPercent`. |
+| **docker-archive** | The tar format `docker save` produces; `skopeo` reads it and pushes it into a registry. |
+| **containerd** | The component that actually runs containers on a node; which registry certificates a node trusts is in its config. |
 | **skopeo** | A tool that copies and inspects images without a Docker daemon; handy for pushing tars from a laptop. |
 | **Helm / chart** | The Kubernetes package manager; a chart is templates plus defaults, `helm upgrade --install` installs or upgrades, `helm rollback` rolls back. |
 | **Values file** | The chart's parameters. Here split into shared `values-base.yaml` and one `values-site.yaml` per customer. |
@@ -366,6 +385,8 @@ Listed by symptom, because that is what you search for on site.
 | **SBOM** | Software bill of materials: which components and versions an image contains; security teams use it to find vulnerabilities. |
 | **Image signing** | Signing an image digest with a private key so the site can verify origin and integrity with the public key; tool: cosign. |
 | **Checksum** | A file's sha256. If `sha256sum -c` fails, stop. |
+| **Artifact intake** | The customer's channel for receiving outside deliveries, usually with scanning and approval before anything reaches the internal registry. |
+| **Change window** | The time slot in which the customer allows production changes; releases and rollbacks happen inside it. |
 | **Zarf / Hauler** | Two open-source air-gap delivery tools. Zarf packages, hosts and deploys; Hauler only collects and moves. |
 | **Xinchuang (信创)** | China's domestic hardware and software substitution: typically arm64 CPUs (Kunpeng, Phytium) and Kylin or UOS; deployments need matching images. |
 
@@ -375,7 +396,6 @@ Listed by symptom, because that is what you search for on site.
   `*.json` files in [`diagrams/`](diagrams/). Edit the JSON, then re-run `archify finalize` and
   `export-svg` to regenerate the SVGs.
 - [The LiteLLM internal HA gateway deployment project](https://github.com/damokuye-ethanhuang/huaweicloud-ha-litellm-deploy)
-- [Kubernetes: Garbage collection of unused containers and images](https://kubernetes.io/docs/concepts/architecture/garbage-collection/)
 - [Helm: Chart Hooks](https://helm.sh/docs/topics/charts_hooks/)
 - [Zarf 1.0 release (Cloud Native Now)](https://cloudnativenow.com/uncategorized/openssf-releases-zarf-1-0-for-air-gapped-kubernetes-software-delivery/)
 - [Hauler (Rancher Government)](https://ranchergovernment.com/blog/simplifying-the-airgap-experience-with-rancher-government-hauler)

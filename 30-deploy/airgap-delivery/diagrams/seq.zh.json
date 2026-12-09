@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "方案二：用交付目录里的脚本完成部署",
+    "title": "方案一：用交付目录里的脚本完成部署",
     "output": "seq.zh.html",
     "locale": "zh-CN",
     "quality_profile": "showcase"

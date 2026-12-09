@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "方案三：客户内网里用 GitOps 管理 LiteLLM",
+    "title": "方案二：客户内网里用 GitOps 管理 LiteLLM",
     "output": "gitops.zh.html",
     "locale": "zh-CN",
     "quality_profile": "showcase"

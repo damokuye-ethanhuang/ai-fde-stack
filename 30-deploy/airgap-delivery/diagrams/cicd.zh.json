@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "方案三：供应商交付，客户组织发布",
+    "output": "cicd.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 100,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "dir",
+      "type": "backend",
+      "label": "交付目录",
+      "sublabel": "镜像 · chart · 流水线模板",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "intake",
+      "type": "security",
+      "label": "制品入口",
+      "sublabel": "漏洞扫描 · SBOM · 校验",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "内网仓库 / 制品库",
+      "sublabel": "Harbor / SWR",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "pipe",
+      "type": "backend",
+      "label": "客户发布流水线",
+      "sublabel": "Jenkins / GitLab CI",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "appr",
+      "type": "security",
+      "label": "变更审批",
+      "sublabel": "提单 · 变更窗口",
+      "row": 1,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "test",
+      "type": "cloud",
+      "label": "测试环境",
+      "sublabel": "LiteLLM + 验证脚本",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "prod",
+      "type": "cloud",
+      "label": "生产环境",
+      "sublabel": "LiteLLM",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "供应商负责",
+      "wraps": [
+        "dir"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "客户负责：客户内网",
+      "wraps": [
+        "intake",
+        "reg",
+        "pipe",
+        "appr",
+        "test",
+        "prod"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "dir",
+      "to": "intake",
+      "label": "提交",
+      "variant": "emphasis"
+    },
+    {
+      "from": "intake",
+      "to": "reg",
+      "label": "通过后入库"
+    },
+    {
+      "from": "reg",
+      "to": "pipe",
+      "label": "取制品"
+    },
+    {
+      "from": "appr",
+      "to": "pipe",
+      "label": "批准后触发",
+      "variant": "security"
+    },
+    {
+      "from": "pipe",
+      "to": "test",
+      "label": "先发测试",
+      "variant": "emphasis"
+    },
+    {
+      "from": "test",
+      "to": "prod",
+      "label": "验证后发生产",
+      "variant": "emphasis"
+    }
+  ]
+}

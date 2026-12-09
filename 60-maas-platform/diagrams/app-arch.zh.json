@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MaaS 应用架构：Higress 管流量入口，LiteLLM 管模型治理，控制面不在请求路径上",
+    "output": "app-arch.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 80,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "agent",
+      "type": "frontend",
+      "label": "Agent / MCP 客户端",
+      "sublabel": "工具调用",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "apps",
+      "type": "frontend",
+      "label": "业务应用 / SDK",
+      "sublabel": "研发 · 制造 · 供应链",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "portal",
+      "type": "frontend",
+      "label": "开发者门户",
+      "sublabel": "开通 · Key · 自助诊断",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "运营控制台",
+      "sublabel": "模型目录 · 账单 · SLO",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "external",
+      "label": "业务 API 即工具",
+      "sublabel": "REST 转 MCP",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "higress",
+      "type": "security",
+      "label": "AI 网关（Higress）",
+      "sublabel": "WAF · 内容安全 · MCP 托管",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ctl",
+      "type": "backend",
+      "label": "MaaS 控制面",
+      "sublabel": "上架 · 发布 · 开通 · 出账",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "外部模型 API",
+      "sublabel": "云厂商 MaaS",
+      "row": 2,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "litellm",
+      "type": "backend",
+      "label": "模型治理（LiteLLM）",
+      "sublabel": "租户 · 预算 · 路由 · 计量",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "obs",
+      "type": "backend",
+      "label": "运营与可观测",
+      "sublabel": "追踪 · SLO · 成本",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "infer",
+      "type": "cloud",
+      "label": "推理服务",
+      "sublabel": "推理扩展选副本 · vLLM",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "base",
+      "type": "database",
+      "label": "算力底座",
+      "sublabel": "K8s · GPU · 存储",
+      "row": 4,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "用户与渠道",
+      "wraps": [
+        "apps",
+        "portal",
+        "console",
+        "agent"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "数据面",
+      "wraps": [
+        "higress",
+        "litellm",
+        "infer"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "apps",
+      "to": "higress",
+      "label": "OpenAI 兼容 API",
+      "variant": "emphasis"
+    },
+    {
+      "from": "agent",
+      "to": "higress",
+      "label": "MCP"
+    },
+    {
+      "from": "higress",
+      "to": "tools",
+      "label": "工具调用",
+      "variant": "dashed"
+    },
+    {
+      "from": "higress",
+      "to": "litellm",
+      "label": "转发",
+      "variant": "emphasis"
+    },
+    {
+      "from": "portal",
+      "to": "ctl",
+      "label": "自助"
+    },
+    {
+      "from": "console",
+      "to": "ctl",
+      "label": "管理"
+    },
+    {
+      "from": "ctl",
+      "to": "litellm",
+      "label": "下发配置"
+    },
+    {
+      "from": "litellm",
+      "to": "infer",
+      "label": "路由 · 降级",
+      "variant": "emphasis"
+    },
+    {
+      "from": "litellm",
+      "to": "ext",
+      "label": "外部 / 兜底",
+      "variant": "dashed"
+    },
+    {
+      "from": "litellm",
+      "to": "obs",
+      "label": "用量 · 指标",
+      "variant": "dashed"
+    },
+    {
+      "from": "infer",
+      "to": "base",
+      "label": "调度"
+    }
+  ]
+}

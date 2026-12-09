@@ -1,5 +1,5 @@
 """
-🤖 Agent 配置模型 - 支持热加载，修改即时生效
+Agent 配置模型 - 支持热加载，修改即时生效
 """
 
 import os
@@ -26,7 +26,7 @@ class AgentConfig:
         self.name = name
         self.display_name = data.get("name", name)
         self.description = data.get("description", "")
-        self.model = data.get("model", "deepseek-chat")
+        self.model = data.get("model") or os.getenv("DEFAULT_LLM_MODEL", "deepseek-chat")
         self.temperature = data.get("temperature", 0.7)
         self.max_tokens = data.get("max_tokens", 4096)
         self.enabled = data.get("enabled", True)
@@ -110,5 +110,5 @@ def _file_hash(path: str) -> str:
     try:
         with open(path, "rb") as f:
             return hashlib.md5(f.read()).hexdigest()
-    except:
+    except OSError:
         return ""

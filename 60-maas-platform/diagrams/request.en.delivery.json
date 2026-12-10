@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "276845fc-7d4a-4928-8c2d-f10a72faf4d8",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/home/user/ai-fde-stack/60-maas-platform/diagrams/request.en.json",
+  "output": "/tmp/render/s1/request.en.html",
+  "specification": {
+    "sha256": "6b64f2073bff02a68fa79152fec253812e51ec6ed646e2be10f229b55862ce02",
+    "bytes": 2708
+  },
+  "artifact": {
+    "sha256": "8ddab5798009453b1b3f26c23dab7967bf32b45ee50bb675d97771760c4d692f",
+    "bytes": 933380
+  }
+}

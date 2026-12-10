@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "One request: a single gateway, auth and counters in Redis, usage written asynchronously",
+    "output": "request.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Business app",
+      "sublabel": "app key"
+    },
+    {
+      "id": "gw",
+      "type": "backend",
+      "label": "LiteLLM",
+      "sublabel": "model gateway"
+    },
+    {
+      "id": "st",
+      "type": "database",
+      "label": "Redis / PG",
+      "sublabel": "counters · usage"
+    },
+    {
+      "id": "vllm",
+      "type": "cloud",
+      "label": "vLLM pool",
+      "sublabel": "self-hosted"
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "External API",
+      "sublabel": "fallback"
+    }
+  ],
+  "segments": [
+    {
+      "from": 200,
+      "to": 284,
+      "label": "entry and policy"
+    },
+    {
+      "from": 298,
+      "to": 382,
+      "label": "inference"
+    },
+    {
+      "from": 396,
+      "to": 452,
+      "label": "fallback"
+    },
+    {
+      "from": 466,
+      "to": 522,
+      "label": "metering"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m0",
+      "from": "app",
+      "to": "gw",
+      "y": 215,
+      "label": "POST /v1/chat/completions (via L4 LB)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m1",
+      "from": "gw",
+      "to": "st",
+      "y": 243,
+      "label": "entry checks · validate key · tenant policy",
+      "variant": "security"
+    },
+    {
+      "id": "m2",
+      "from": "st",
+      "to": "gw",
+      "y": 271,
+      "label": "budget / RPM / TPM left",
+      "variant": "return"
+    },
+    {
+      "id": "m3",
+      "from": "gw",
+      "to": "vllm",
+      "y": 313,
+      "label": "pick deployment (skip cooldown)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m4",
+      "from": "vllm",
+      "to": "gw",
+      "y": 341,
+      "label": "SSE token stream",
+      "variant": "return"
+    },
+    {
+      "id": "m5",
+      "from": "gw",
+      "to": "app",
+      "y": 369,
+      "label": "streamed response",
+      "variant": "return"
+    },
+    {
+      "id": "m6",
+      "from": "gw",
+      "to": "ext",
+      "y": 411,
+      "label": "on failure: retry → group → fallback",
+      "variant": "dashed"
+    },
+    {
+      "id": "m7",
+      "from": "ext",
+      "to": "gw",
+      "y": 439,
+      "label": "external model answers (authorised tenants)",
+      "variant": "return"
+    },
+    {
+      "id": "m8",
+      "from": "gw",
+      "to": "st",
+      "y": 481,
+      "label": "async usage write (tokens · cost · latency)",
+      "variant": "dashed"
+    }
+  ]
+}

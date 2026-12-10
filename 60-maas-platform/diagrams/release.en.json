@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Model release: five gates; any failure returns to the previous GA version",
+    "output": "release.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 60,
+    "gapY": 70,
+    "cols": 5
+  },
+  "components": [
+    {
+      "id": "reg",
+      "type": "backend",
+      "label": "Register",
+      "sublabel": "gate 1: static checks",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "smk",
+      "type": "backend",
+      "label": "Smoke",
+      "sublabel": "gate 2: API · stream · usage",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "q",
+      "type": "backend",
+      "label": "Quality & perf",
+      "sublabel": "gate 3: evals · benchmark",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "cap",
+      "type": "backend",
+      "label": "Capacity",
+      "sublabel": "gate 4: GPU pool headroom",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "can",
+      "type": "security",
+      "label": "Canary",
+      "sublabel": "gate 5: 5% → 25% → 50% → 100%",
+      "row": 0,
+      "col": 4,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ga",
+      "type": "cloud",
+      "label": "GA",
+      "sublabel": "all authorised tenants",
+      "row": 1,
+      "col": 4,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "rb",
+      "type": "security",
+      "label": "Rollback",
+      "sublabel": "weight to 0 · minutes",
+      "row": 1,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "dep",
+      "type": "external",
+      "label": "Deprecate → retire",
+      "sublabel": "30 days' notice",
+      "row": 2,
+      "col": 4,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Release pipeline",
+      "wraps": [
+        "reg",
+        "smk",
+        "q",
+        "cap",
+        "can"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "reg",
+      "to": "smk",
+      "label": "pass"
+    },
+    {
+      "from": "smk",
+      "to": "q",
+      "label": "pass"
+    },
+    {
+      "from": "q",
+      "to": "cap",
+      "label": "pass"
+    },
+    {
+      "from": "cap",
+      "to": "can",
+      "label": "pass"
+    },
+    {
+      "from": "can",
+      "to": "ga",
+      "label": "pass",
+      "variant": "emphasis"
+    },
+    {
+      "from": "can",
+      "to": "rb",
+      "label": "auto on regression",
+      "variant": "dashed"
+    },
+    {
+      "from": "ga",
+      "to": "dep",
+      "label": "replacement GA",
+      "variant": "dashed"
+    }
+  ]
+}

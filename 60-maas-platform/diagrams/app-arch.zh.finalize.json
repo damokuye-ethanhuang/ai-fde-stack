@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-09T19:19:48.513Z",
+  "specification": {
+    "path": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.zh.json",
+    "sha256": "956a8a2c726fc52efcfea51a11323875bf8d082424f5bd02c155ad96f676c3a2",
+    "bytes": 4246
+  },
+  "artifact": {
+    "path": "/tmp/render/s1/app-arch.zh.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/opt/node22/bin/node",
+        "/tmp/archify-src/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.zh.json",
+        "/tmp/render/s1/app-arch.zh.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "0bf8a832-a120-4050-8c25-67fcf0e57701",
+        "stage": "render",
+        "type": "architecture",
+        "input": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.zh.json",
+        "output": "/tmp/render/s1/app-arch.zh.html",
+        "error": "Architecture layout validation failed:\n- Label \"模型网关（LiteLLM，唯一网关）\" (~191px) is wider than component \"litellm\" (180px) — shorten the label or widen size.",
+        "diagnostics": [
+          {
+            "code": "architecture/component-label-overflow",
+            "severity": "error",
+            "message": "Label \"模型网关（LiteLLM，唯一网关）\" (~191px) is wider than component \"litellm\" (180px) — shorten the label or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "litellm",
+              "path": "/components/5/label"
+            },
+            "evidence": {
+              "text": "模型网关（LiteLLM，唯一网关）",
+              "estimatedWidthPx": 191,
+              "availableWidthPx": 180,
+              "verifiedRepair": {
+                "kind": "optional-component-size",
+                "scope": "complete-architecture-compile",
+                "changes": [
+                  {
+                    "op": "replace",
+                    "path": "/components/5/size",
+                    "value": [
+                      184,
+                      62
+                    ]
+                  }
+                ]
+              }
+            },
+            "supportedFixes": [
+              "If the authored component sizes are flexible, apply these edits together: set /components/5/size to [184,62].",
+              "shorten component \"litellm\" label \"模型网关（LiteLLM，唯一网关）\" while preserving its meaning",
+              "or widen component \"litellm\" to at least 184px"
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"模型网关（LiteLLM，唯一网关）\" (~191px) is wider than component \"litellm\" (180px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "litellm",
+        "path": "/components/5/label"
+      },
+      "evidence": {
+        "text": "模型网关（LiteLLM，唯一网关）",
+        "estimatedWidthPx": 191,
+        "availableWidthPx": 180,
+        "verifiedRepair": {
+          "kind": "optional-component-size",
+          "scope": "complete-architecture-compile",
+          "changes": [
+            {
+              "op": "replace",
+              "path": "/components/5/size",
+              "value": [
+                184,
+                62
+              ]
+            }
+          ]
+        }
+      },
+      "supportedFixes": [
+        "If the authored component sizes are flexible, apply these edits together: set /components/5/size to [184,62].",
+        "shorten component \"litellm\" label \"模型网关（LiteLLM，唯一网关）\" while preserving its meaning",
+        "or widen component \"litellm\" to at least 184px"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/tmp/render/s1/app-arch.zh.finalize.json",
+    "summaryReceipt": "/tmp/render/s1/app-arch.zh.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-09T19:19:49.242Z",
+  "durationMs": 729,
+  "update": {
+    "status": "unavailable",
+    "installedVersion": null,
+    "availableVersion": null,
+    "releaseNotes": null,
+    "checkedAt": null,
+    "source": null,
+    "noticeRequired": false,
+    "noticeText": null,
+    "reason": "cache-valid"
+  }
+}

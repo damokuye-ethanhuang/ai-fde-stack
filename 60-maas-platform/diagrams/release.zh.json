@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "模型发布：五道门禁，任何一步失败都回到上一个 GA 版本",
+    "output": "release.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 60,
+    "gapY": 70,
+    "cols": 5
+  },
+  "components": [
+    {
+      "id": "reg",
+      "type": "backend",
+      "label": "注册",
+      "sublabel": "门禁 1：静态检查",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "smk",
+      "type": "backend",
+      "label": "冒烟",
+      "sublabel": "门禁 2：接口 · 流式 · usage",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "q",
+      "type": "backend",
+      "label": "质量与性能",
+      "sublabel": "门禁 3：评测 · 压测",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "cap",
+      "type": "backend",
+      "label": "容量",
+      "sublabel": "门禁 4：GPU 池余量",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "can",
+      "type": "security",
+      "label": "灰度",
+      "sublabel": "门禁 5：5% → 25% → 50% → 100%",
+      "row": 0,
+      "col": 4,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ga",
+      "type": "cloud",
+      "label": "GA",
+      "sublabel": "全部授权租户可调用",
+      "row": 1,
+      "col": 4,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "rb",
+      "type": "security",
+      "label": "回滚",
+      "sublabel": "权重置 0 · 分钟级",
+      "row": 1,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "dep",
+      "type": "external",
+      "label": "弃用 → 下线",
+      "sublabel": "提前 30 天通知",
+      "row": 2,
+      "col": 4,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "发布流水线",
+      "wraps": [
+        "reg",
+        "smk",
+        "q",
+        "cap",
+        "can"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "reg",
+      "to": "smk",
+      "label": "通过"
+    },
+    {
+      "from": "smk",
+      "to": "q",
+      "label": "通过"
+    },
+    {
+      "from": "q",
+      "to": "cap",
+      "label": "通过"
+    },
+    {
+      "from": "cap",
+      "to": "can",
+      "label": "通过"
+    },
+    {
+      "from": "can",
+      "to": "ga",
+      "label": "通过",
+      "variant": "emphasis"
+    },
+    {
+      "from": "can",
+      "to": "rb",
+      "label": "指标劣化自动触发",
+      "variant": "dashed"
+    },
+    {
+      "from": "ga",
+      "to": "dep",
+      "label": "有替代模型",
+      "variant": "dashed"
+    }
+  ]
+}

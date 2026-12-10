@@ -29,6 +29,7 @@
 | L2-03 | 在网关后面热切换模型（canary，而不是一刀切） | — | 📝 |
 | L2-04 | 把 LiteLLM 部署成内网高可用网关（私有 CCE、RDS、Redis、ELB） | [中文](30-deploy/litellm-ha/README.zh-CN.md) · [EN](30-deploy/litellm-ha/README.md) | ✅ |
 | L2-05 | 网关入口：Ingress 与 Envoy Gateway，以及响应头白名单 | [中文](30-deploy/envoy-gateway/README.zh-CN.md) · [EN](30-deploy/envoy-gateway/README.md) | ✅ |
+| L2-06 | MaaS 平台设计：分层与接口、模型发布、推理容量、多租户治理 | [中文](60-maas-platform/README.zh-CN.md) · [EN](60-maas-platform/README.md) | ✅ |
 
 ## L3 可观测与指标
 

@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MaaS application architecture: one gateway (LiteLLM) on the request path, the control plane off it",
+    "output": "app-arch.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 80,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "agent",
+      "type": "frontend",
+      "label": "Agents / MCP clients",
+      "sublabel": "tool calls",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "apps",
+      "type": "frontend",
+      "label": "Business apps / SDK",
+      "sublabel": "R&D · Mfg · Supply chain",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "portal",
+      "type": "frontend",
+      "label": "Developer portal",
+      "sublabel": "onboard · keys · self-diagnosis",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "Ops console",
+      "sublabel": "catalogue · bills · SLOs",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "external",
+      "label": "APIs as tools",
+      "sublabel": "REST to MCP",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "litellm",
+      "type": "backend",
+      "label": "LiteLLM (only gateway)",
+      "sublabel": "auth · budget · route · guard · meter",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ctl",
+      "type": "backend",
+      "label": "MaaS control plane",
+      "sublabel": "list · release · onboard · bill",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "External model APIs",
+      "sublabel": "cloud MaaS",
+      "row": 2,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "infer",
+      "type": "cloud",
+      "label": "Inference services",
+      "sublabel": "vLLM / SGLang replica pools",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "obs",
+      "type": "backend",
+      "label": "Ops & observability",
+      "sublabel": "tracing · SLO · cost",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "base",
+      "type": "database",
+      "label": "Compute foundation",
+      "sublabel": "K8s · GPU · storage",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Users and channels",
+      "wraps": [
+        "apps",
+        "portal",
+        "console",
+        "agent"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Data plane",
+      "wraps": [
+        "litellm",
+        "infer"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "apps",
+      "to": "litellm",
+      "label": "OpenAI API (via L4 LB)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "agent",
+      "to": "litellm",
+      "label": "MCP"
+    },
+    {
+      "from": "litellm",
+      "to": "tools",
+      "label": "tool call",
+      "variant": "dashed"
+    },
+    {
+      "from": "portal",
+      "to": "ctl",
+      "label": "self-service"
+    },
+    {
+      "from": "console",
+      "to": "ctl",
+      "label": "manage"
+    },
+    {
+      "from": "ctl",
+      "to": "litellm",
+      "label": "push config"
+    },
+    {
+      "from": "litellm",
+      "to": "infer",
+      "label": "pick replica by metrics",
+      "variant": "emphasis"
+    },
+    {
+      "from": "litellm",
+      "to": "ext",
+      "label": "external / fallback",
+      "variant": "dashed"
+    },
+    {
+      "from": "litellm",
+      "to": "obs",
+      "label": "usage · metrics",
+      "variant": "dashed"
+    },
+    {
+      "from": "infer",
+      "to": "base",
+      "label": "schedule"
+    }
+  ]
+}

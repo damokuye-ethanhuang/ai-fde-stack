@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "command": "deliver",
+  "status": "pending",
+  "receiptId": "0bf8a832-a120-4050-8c25-67fcf0e57701",
+  "input": "/home/user/ai-fde-stack/60-maas-platform/diagrams/app-arch.zh.json",
+  "output": "/tmp/render/s1/app-arch.zh.html"
+}

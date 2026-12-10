@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MaaS 平台总体架构：请求路径上只有一个网关（LiteLLM），控制面不在请求路径上",
+    "output": "overview.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 70,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "biz",
+      "type": "frontend",
+      "label": "业务应用",
+      "sublabel": "研发 · 制造 · 供应链",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "gw",
+      "type": "backend",
+      "label": "LiteLLM 模型网关（唯一网关）",
+      "sublabel": "入口检查 · 鉴权 · 配额 · 路由 · 降级",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL + Redis",
+      "sublabel": "Key · 用量 · 限流计数",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ctl",
+      "type": "backend",
+      "label": "控制面",
+      "sublabel": "注册表 · 发布 · 租户 · 出账",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "git",
+      "type": "database",
+      "label": "Git 声明",
+      "sublabel": "模型 · 租户 · 网关配置",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ia",
+      "type": "cloud",
+      "label": "交互池",
+      "sublabel": "vLLM · 小批 · 低 TTFT",
+      "row": 3,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "sh",
+      "type": "cloud",
+      "label": "共享 / 长上下文池",
+      "sublabel": "vLLM / SGLang",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "bt",
+      "type": "cloud",
+      "label": "批处理池",
+      "sublabel": "大批 · 可抢占",
+      "row": 3,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "外部模型 API",
+      "sublabel": "兜底与溢出",
+      "row": 2,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "obs",
+      "type": "backend",
+      "label": "可观测",
+      "sublabel": "网关 · 引擎 · DCGM · 成本",
+      "row": 4,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "控制面（不在请求路径上）",
+      "wraps": [
+        "git",
+        "ctl"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "数据面",
+      "wraps": [
+        "gw",
+        "db"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "推理层：K8s GPU 池",
+      "wraps": [
+        "ia",
+        "sh",
+        "bt"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "biz",
+      "to": "gw",
+      "label": "HTTPS · OpenAI 兼容 API（经 L4 负载均衡）",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gw",
+      "to": "db",
+      "label": "鉴权 / 计数 / 用量"
+    },
+    {
+      "from": "gw",
+      "to": "ia",
+      "label": "gold",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gw",
+      "to": "sh",
+      "label": "silver"
+    },
+    {
+      "from": "gw",
+      "to": "bt",
+      "label": "batch",
+      "variant": "dashed"
+    },
+    {
+      "from": "gw",
+      "to": "ext",
+      "label": "降级",
+      "variant": "dashed"
+    },
+    {
+      "from": "git",
+      "to": "ctl",
+      "label": "期望状态"
+    },
+    {
+      "from": "ctl",
+      "to": "gw",
+      "label": "租户 / Key（管理 API）"
+    },
+    {
+      "from": "sh",
+      "to": "obs",
+      "label": "指标",
+      "variant": "dashed"
+    }
+  ]
+}

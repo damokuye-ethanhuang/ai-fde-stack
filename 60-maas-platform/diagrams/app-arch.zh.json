@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MaaS 应用架构：请求路径上只有一个网关（LiteLLM），控制面不在请求路径上",
+    "output": "app-arch.zh.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 80,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "agent",
+      "type": "frontend",
+      "label": "Agent / MCP 客户端",
+      "sublabel": "工具调用",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "apps",
+      "type": "frontend",
+      "label": "业务应用 / SDK",
+      "sublabel": "研发 · 制造 · 供应链",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "portal",
+      "type": "frontend",
+      "label": "开发者门户",
+      "sublabel": "开通 · Key · 自助诊断",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "运营控制台",
+      "sublabel": "模型目录 · 账单 · SLO",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "external",
+      "label": "业务 API 即工具",
+      "sublabel": "REST 转 MCP",
+      "row": 1,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "litellm",
+      "type": "backend",
+      "label": "LiteLLM（唯一网关）",
+      "sublabel": "鉴权 · 预算 · 路由 · 护栏 · 计量",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ctl",
+      "type": "backend",
+      "label": "MaaS 控制面",
+      "sublabel": "上架 · 发布 · 开通 · 出账",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "外部模型 API",
+      "sublabel": "云厂商 MaaS",
+      "row": 2,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "infer",
+      "type": "cloud",
+      "label": "推理服务",
+      "sublabel": "vLLM / SGLang 副本池",
+      "row": 2,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "obs",
+      "type": "backend",
+      "label": "运营与可观测",
+      "sublabel": "追踪 · SLO · 成本",
+      "row": 2,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "base",
+      "type": "database",
+      "label": "算力底座",
+      "sublabel": "K8s · GPU · 存储",
+      "row": 3,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "用户与渠道",
+      "wraps": [
+        "apps",
+        "portal",
+        "console",
+        "agent"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "数据面",
+      "wraps": [
+        "litellm",
+        "infer"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "apps",
+      "to": "litellm",
+      "label": "OpenAI 兼容 API（经 L4 负载均衡）",
+      "variant": "emphasis"
+    },
+    {
+      "from": "agent",
+      "to": "litellm",
+      "label": "MCP"
+    },
+    {
+      "from": "litellm",
+      "to": "tools",
+      "label": "工具调用",
+      "variant": "dashed"
+    },
+    {
+      "from": "portal",
+      "to": "ctl",
+      "label": "自助"
+    },
+    {
+      "from": "console",
+      "to": "ctl",
+      "label": "管理"
+    },
+    {
+      "from": "ctl",
+      "to": "litellm",
+      "label": "下发配置"
+    },
+    {
+      "from": "litellm",
+      "to": "infer",
+      "label": "按指标选副本",
+      "variant": "emphasis"
+    },
+    {
+      "from": "litellm",
+      "to": "ext",
+      "label": "外部 / 兜底",
+      "variant": "dashed"
+    },
+    {
+      "from": "litellm",
+      "to": "obs",
+      "label": "用量 · 指标",
+      "variant": "dashed"
+    },
+    {
+      "from": "infer",
+      "to": "base",
+      "label": "调度"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ any of it auditable.
 | L2-03 | Hot-swapping a model behind the gateway (canary, not big bang) | — | 📝 |
 | L2-04 | LiteLLM as an internal HA gateway (private CCE, RDS, Redis, ELB) | [EN](30-deploy/litellm-ha/README.md) · [中文](30-deploy/litellm-ha/README.zh-CN.md) | ✅ |
 | L2-05 | Gateway entry points: Ingress vs Envoy Gateway, and the header allow-list | [EN](30-deploy/envoy-gateway/README.md) · [中文](30-deploy/envoy-gateway/README.zh-CN.md) | ✅ |
+| L2-06 | MaaS platform design: layers, interfaces, model releases, inference capacity, multi-tenant governance | [EN](60-maas-platform/README.md) · [中文](60-maas-platform/README.zh-CN.md) | ✅ |
 
 ## L3 Observability & metrics
 

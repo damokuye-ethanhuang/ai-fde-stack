@@ -1,0 +1,73 @@
+# Example LiteLLM config for the MaaS gateway (design artifact; the deployable
+# chart lives in 30-deploy/litellm-ha). ONE YAML document: LiteLLM's loader
+# ignores a second one (see 30-deploy/litellm-ha).
+#
+# Public model names are the contract tenants call. What sits behind a name
+# (which pool, which engine, which vendor) can change without telling them.
+#
+#   qwen3-8b      self-hosted vLLM pool, two deployments (a, b) — the cheap path
+#   deepseek-ext  an external API — slower, pricier, used directly or as fallback
+#
+# Prices are made-up internal transfer prices (CNY-equivalent per token, written
+# as LiteLLM's per-token cost) so that spend, budgets and chargeback have
+# something to count. Replace them with your own cost model (../inference.md, "Unit cost").
+
+model_list:
+  - model_name: qwen3-8b
+    litellm_params:
+      model: openai/qwen3-8b
+      api_base: http://vllm-qwen3-8b-a.inference.svc:8000/v1
+      api_key: "none"
+      timeout: 60
+      stream_timeout: 60
+    model_info:
+      id: qwen3-8b-pool-a
+      mode: chat
+      input_cost_per_token: 0.0000002
+      output_cost_per_token: 0.0000008
+  - model_name: qwen3-8b
+    litellm_params:
+      model: openai/qwen3-8b
+      api_base: http://vllm-qwen3-8b-b.inference.svc:8000/v1
+      api_key: "none"
+      timeout: 60
+      stream_timeout: 60
+    model_info:
+      id: qwen3-8b-pool-b
+      mode: chat
+      input_cost_per_token: 0.0000002
+      output_cost_per_token: 0.0000008
+  - model_name: deepseek-ext
+    litellm_params:
+      model: openai/deepseek-v3
+      api_base: https://<vendor-endpoint>/v1
+      api_key: os.environ/EXTERNAL_API_KEY
+      timeout: 60
+      stream_timeout: 60
+    model_info:
+      id: deepseek-ext-vendor
+      mode: chat
+      input_cost_per_token: 0.000002
+      output_cost_per_token: 0.000008
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 1
+  allowed_fails: 1
+  cooldown_time: 30
+  # Self-hosted first; an external API only when the whole pool is failing.
+  fallbacks:
+    - qwen3-8b: ["deepseek-ext"]
+  redis_host: os.environ/REDIS_HOST
+  redis_port: os.environ/REDIS_PORT
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 120
+  # Prompts and answers are not stored in spend logs: metering needs token
+  # counts, not content. Flip only with the data owner's written OK.
+  turn_off_message_logging: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

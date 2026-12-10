@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Seven hops of one call: the three grey hops are black boxes; find the failing hop first",
+    "output": "ops-chain.en.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 180,
+    "cellH": 62,
+    "gapX": 100,
+    "gapY": 80
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "Client",
+      "sublabel": "black box: inferred from ELB",
+      "row": 0,
+      "col": 0,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "elb",
+      "type": "security",
+      "label": "ELB",
+      "sublabel": "access log · 499/5xx",
+      "row": 0,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "litellm",
+      "type": "backend",
+      "label": "LiteLLM",
+      "sublabel": "SpendLogs · error log",
+      "row": 0,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "maas",
+      "type": "external",
+      "label": "Inference gateway",
+      "sublabel": "managed MaaS · black box",
+      "row": 0,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "pd",
+      "type": "external",
+      "label": "PD proxy",
+      "sublabel": "black box: no logs",
+      "row": 1,
+      "col": 3,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "p",
+      "type": "cloud",
+      "label": "P node",
+      "sublabel": "engine stats · prefill",
+      "row": 1,
+      "col": 2,
+      "size": [
+        180,
+        62
+      ]
+    },
+    {
+      "id": "d",
+      "type": "cloud",
+      "label": "D node",
+      "sublabel": "engine stats · decode · KV",
+      "row": 1,
+      "col": 1,
+      "size": [
+        180,
+        62
+      ]
+    }
+  ],
+  "boundaries": [],
+  "connections": [
+    {
+      "from": "client",
+      "to": "elb",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "elb",
+      "to": "litellm",
+      "label": "forward"
+    },
+    {
+      "from": "litellm",
+      "to": "maas",
+      "label": "route · fallback",
+      "variant": "emphasis"
+    },
+    {
+      "from": "maas",
+      "to": "pd",
+      "label": "forward"
+    },
+    {
+      "from": "pd",
+      "to": "p",
+      "label": "prefill"
+    },
+    {
+      "from": "p",
+      "to": "d",
+      "label": "KV transfer",
+      "variant": "dashed"
+    }
+  ]
+}

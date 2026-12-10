@@ -1,0 +1,36 @@
+# Example tenant declaration (design artifact, not wired to a script).
+# Tenants map to LiteLLM teams, applications to virtual keys. See ../governance.md.
+#
+# One tenant = one business unit that gets one bill. One app = one key, so a
+# leaked key is revoked without taking the whole business unit offline, and
+# usage can be traced to the service that made it.
+#
+# sla selects the routing policy and the pool (see ../governance.md):
+# gold -> interactive pool, silver -> shared pool, batch -> off-peak batch pool.
+version: 1
+tenants:
+  - name: rd                       # 研发
+    sla: gold
+    models: [qwen3-8b, deepseek-ext]
+    budget: {max: 50, duration: 30d}   # same unit as the prices in litellm-config.yaml
+    limits: {rpm: 600, tpm: 400000}
+    apps:
+      - name: code-assistant
+        limits: {rpm: 300}
+
+  - name: mfg                      # 制造
+    sla: silver
+    models: [qwen3-8b]             # internal model only: no external vendor
+    budget: {max: 20, duration: 30d}
+    limits: {rpm: 300, tpm: 200000}
+    apps:
+      - name: qc-report
+
+  - name: scm                      # 供应链
+    sla: batch
+    models: [qwen3-8b]
+    budget: {max: 10, duration: 30d}
+    limits: {rpm: 120, tpm: 100000}
+    apps:
+      - name: forecast-batch
+        limits: {rpm: 60}

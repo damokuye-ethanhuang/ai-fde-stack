@@ -63,6 +63,7 @@ runtime, its deployment paths, and the measurements around them:
 | [`30-deploy/`](30-deploy/README.md) | Compose, Helm, K3s, security baseline, gateway metrics |
 | [`40-evals/`](40-evals/README.md) | Eval cases and a zero-dependency runner |
 | [`50-postmortems/`](50-postmortems/README.md) | Incident reviews and the template for them |
+| [`60-maas-platform/`](60-maas-platform/README.md) | MaaS platform design: architecture, interfaces, releases, inference capacity, governance (design only) |
 
 A topic does not need code to exist: the index and the notes are the product, the sample is proof
 that the notes survive contact with a real deployment.

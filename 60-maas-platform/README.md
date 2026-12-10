@@ -46,6 +46,10 @@ Boundaries, interface contracts and the request path: **[architecture and interf
 | [Inference and capacity planning](inference.md) | Interactive / long-context / batch profiles, continuous batching and KV-cache trade-offs, autoscaling signals, benchmark definitions, capacity and unit-cost formulas |
 | [Governance and reliability](governance.md) | Tenant model, four layers of limits, SLA routing, metering and chargeback, monitoring and alerts, fallback and failover, SLOs |
 | [Operating lessons](operations.md) | Ten lessons abstracted from a real project: hop-by-hop isolation, error tiers, fallback drills, cancellation, PD disaggregation, metric semantics, change and compliance |
+| [Gateway-domain change scope](gateway-scope.md) | Layers L0–L5 the gateway domain controls, what each changes and why; LiteLLM code changes: hooks, `model_list` conventions, error codes, tenant classes, billing, off-peak operation |
+| [LiteLLM source and docs analysis](litellm-analysis.md) | What LiteLLM 1.114 already has (native / enterprise / extension), hook pitfalls, removing fingerprints, licence boundaries and enterprise pricing, qualifications for selling tokens in China |
+| [Compliance architecture](compliance.md) | Eight compliance capabilities (C1–C8) turning obligations into platform features, conflicts between obligations, phases |
+| [Content compliance technical design](content-compliance.zh-CN.md) (Chinese only) | Moderation pipeline on LiteLLM guardrails, streaming moderation, violation evidence store, generated-content labeling, tests against the national standard; China-specific, so no English version |
 | [ADR-001 LiteLLM as the model gateway](adr/001-litellm-as-gateway.md) | Why not build a gateway, and where the boundary is |
 | [ADR-002 vLLM primary, SGLang as comparison](adr/002-vllm-primary-engine.md) | Engine choice and switching criteria |
 | [ADR-003 SLA-tiered pools, not one big pool](adr/003-sla-tiered-pools.md) | How a shared GPU fleet is isolated |

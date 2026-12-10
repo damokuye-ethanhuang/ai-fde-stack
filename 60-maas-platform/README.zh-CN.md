@@ -44,6 +44,10 @@
 | [推理服务与容量规划](inference.zh-CN.md) | 交互 / 长上下文 / 批处理三档配置、连续批处理与 KV Cache 的取舍、扩缩容信号、压测口径、容量与单位成本公式 |
 | [服务治理与稳定性](governance.zh-CN.md) | 租户模型、四层限流、SLA 路由、用量核算与分账、监控告警、降级与故障切换、SLO |
 | [运营经验](operations.zh-CN.md) | 从真实项目抽象出的十条运营经验：分段定位、错误分层、回退演练、取消传递、PD 分离、指标口径、变更与合规 |
+| [网关域改造范围](gateway-scope.zh-CN.md) | 网关域 L0–L5 各层改什么、解决什么问题；LiteLLM 代码改造：钩子、`model_list` 规范、错误码、租户分类、计费、闲时运营 |
+| [LiteLLM 源码与产品文档分析](litellm-analysis.zh-CN.md) | LiteLLM 1.114 已有能力盘点（原生 / 企业版 / 需扩展）、钩子陷阱、去指纹、许可证边界与企业版价格、在中国对外卖 token 的资质 |
+| [合规架构](compliance.zh-CN.md) | 把合规义务变成平台能力的八项（C1–C8）、义务之间的冲突、分阶段 |
+| [内容合规技术方案](content-compliance.zh-CN.md)（仅中文） | 基于 LiteLLM 护栏的审核流水线、流式审核、违规证据库、生成内容标识、按国家标准的测试门禁 |
 | [ADR-001 用 LiteLLM 做模型网关](adr/001-litellm-as-gateway.zh-CN.md) | 为什么不自研网关，以及边界放在哪 |
 | [ADR-002 vLLM 为主引擎，SGLang 做对照](adr/002-vllm-primary-engine.zh-CN.md) | 引擎选型与切换条件 |
 | [ADR-003 按 SLA 分池，而不是一个大池](adr/003-sla-tiered-pools.zh-CN.md) | 共享 GPU 池的隔离方式 |

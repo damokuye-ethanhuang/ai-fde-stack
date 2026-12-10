@@ -45,10 +45,12 @@ def main() -> int:
         rel = p.relative_to(ROOT).as_posix()
         zh = rel.endswith(".zh-CN.md")
         pair = rel[: -len(".zh-CN.md")] + ".md" if zh else rel[: -len(".md")] + ".zh-CN.md"
-        if pair not in names:
+        lines = p.read_text(encoding="utf-8").splitlines()
+        # a Chinese doc that is intentionally Chinese-only says so on line 3
+        zh_only = zh and len(lines) > 2 and "仅中文版" in lines[2]
+        if pair not in names and not zh_only:
             problems.append(f"{rel}: missing language pair {pair}")
 
-        lines = p.read_text(encoding="utf-8").splitlines()
         # templates are copied into new files, so they carry no switch of their own
         line3_exempt = p.name.startswith("TEMPLATE")
         line3 = lines[2] if len(lines) > 2 else ""

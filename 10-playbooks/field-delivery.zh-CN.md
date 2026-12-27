@@ -1,264 +1,245 @@
-# AI FDE Stack · 现场交付操作手册
+# 现场交付手册：把 Agent 运行时装进客户网络
 
 [English](field-delivery.md) · **简体中文**
 
-> 对应运行时: 2.1.1 | 最后更新: 2026-12-09
+> 对应运行时 2.1.1 · 最后更新 2026-12-27
+
+这篇讲从“演示通过”到“客户自己在用”之间的四个阶段。每个阶段都有命令、退出条件和一屏能看完的清单，
+最后是按症状查的故障附录。运行时本身怎么工作（架构、管理后台、成本控制）见
+[运行时 README](../20-runtime/README.zh-CN.md)。
+
+两条安装路径，出发前先定好走哪条：
+
+| 路径 | 什么时候选 | 状态 |
+|---|---|---|
+| **A. 单节点 Docker Compose** | 默认；POC、试点、客户只给一台机器 | 可直接使用 |
+| **B. 双节点 K3s** | 客户要求高可用，且没有自己的 K8s | 可用，但有三处已知缺口，按本文的补救步骤做 |
+
+客户已经有自己的 K8s 和镜像仓库时，两条都不走，看[在客户内网 K8s 上部署](../30-deploy/airgap-delivery/README.zh-CN.md)。
+
+## 四个阶段
+
+| 阶段 | 在哪里 | 退出条件 |
+|---|---|---|
+| 1. 打包 | 你的电脑或任意有网的机器 | 一个 `.tar.gz`，里面有所有镜像和部署文件，现场不需要再下载任何东西 |
+| 2. 安装 | 客户服务器 | 在客户网络内部 `curl /v1/models` 能拿到 Agent 列表 |
+| 3. 配置 | 管理后台或 `agents.yaml` | 一个 Agent 用真实网关回答了**客户自己出的**问题 |
+| 4. 交接 | 客户的对话客户端 | 客户的客户端能流式对话，交接文档已经留下 |
 
 ---
 
-## 一、架构总览
-
-```
-客户 Chatbox (OpenAI协议)
-    │ POST /v1/chat/completions
-    ▼
-┌─────────────────────────────────────────────┐
-│         Agent 运行时 (你的服务)               │
-│                                              │
-│  ① 匹配 Agent → 加载 Prompt + 配置            │
-│  ② LLM 判断: 需要搜索? → Tavily 搜索 (1轮)    │
-│  ③ SSE 流式返回: reasoning_content + content  │
-│  ④ 会话存 PostgreSQL (无状态, 多节点共享)      │
-└──────────┬──────────────────────────────────┘
-           │
-           ├──→ AI Gateway (LiteLLM) → DeepSeek / Qwen / GPT
-           │
-           └──→ (可选) Tavily 搜索 API
-```
-
-### 管理后台
-
-```
-浏览器打开 http://<服务器IP>:8000/admin
-
-功能:
-├── 📋 Agent 列表 — 查看/选择
-├── ✏️ 编辑 — 改 Prompt / 模型 / Temperature / 工具
-├── 💬 在线测试 — 对话调试
-├── 🔧 工具管理 — Tavily Key 热替换
-└── 📊 统计 — 请求量 / Token 用量
-```
-
----
-
-## 二、部署流程（去客户现场）
-
-### 阶段 1: 出发前（你电脑上）
+## 阶段 1：打包（出发前）
 
 ```bash
-# 克隆最新代码
 git clone https://github.com/damokuye-ethanhuang/ai-fde-stack
 cd ai-fde-stack
-
-# 构建所有镜像 + 打包
-bash scripts/build-offline-package.sh
-
-# → 产物: packages/ai-fde-stack_<版本>_<日期>.tar.gz
-# → 把这文件带走（U盘 / 网盘 / scp）
 ```
 
-### 阶段 2: 到客户现场
+**只走路径 A**：直接打包。
 
 ```bash
-# 把包传到客户服务器
-scp packages/*.tar.gz your-user@客户服务器IP:~/
-
-# 登录客户服务器
-ssh your-user@客户服务器IP
-
-# 解压
-tar xzf ai-fde-stack_*.tar.gz
-cd ai-fde-stack_<版本>_<日期>
-
-# 加载 Docker 镜像
-cd images
-for f in *.tar; do
-    echo "加载 $f..."
-    docker load -i "$f"
-done
-cd ..
-
-# 创建配置（docker compose 读的是当前目录的 .env）
-cp config/.env.example .env
-vi .env   # 填入 Key
-
-# ====== 配置要点 ======
-# LITELLM_API_BASE=http://<网关地址>:4000   ← 必填，OpenAI 兼容网关
-# LITELLM_API_KEY=sk-xxx                    ← 网关要求鉴权时必填
-# ADMIN_TOKEN=<随机长串>                     ← 要用管理后台就必填，不填 /admin 返回 503
-# TAVILY_API_KEY=tvly-xxx                   ← 选填，不填也能启动，搜索不能用
-# POSTGRES_PASSWORD=<改掉 change-me>
-
-# 启动（Docker Compose）
-docker compose up -d
-
-# 验证
-curl http://localhost:8000/
-# → {"service":"AI FDE Stack · Agent Runtime","version":"2.1.1",...}
-
-curl http://localhost:8000/v1/models
-# → 返回所有 Agent 列表
-
-# 测试对话
-curl -X POST http://localhost:8000/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"web-search","messages":[{"role":"user","content":"你好"}],"stream":true}'
+bash scripts/build-offline-package.sh          # 默认版本 2.1.1
+# → packages/ai-fde-stack_2.1.1_<日期>.tar.gz
 ```
 
-### 阶段 3: 管理后台配置
-
-```
-1. 浏览器打开 http://<客户服务器IP>:8000/admin
-2. 编辑 Agent → 改 Prompt → 保存（即时生效）
-3. 测试 Tab → 输入消息测试
-4. 如需 Tavily → 编辑 Agent → 填入 Key → 保存
-```
-
-### 阶段 4: 对接客户 Chatbox
-
-```
-告诉客户 IT 人员:
-
-Chatbox 配置:
-  提供商: OpenAI 兼容
-  API 地址: http://<服务器IP>:8000/v1
-  API Key: 随便填（目前不校验）
-  模型: web-search (或你在管理后台配的 Agent 名)
-
-  多轮对话: Chatbox 每次会带上完整历史，运行时直接使用。
-  自己写的客户端可以带 X-Session-Id 头，只发最新一条消息，
-  历史由服务端从 Postgres 读（响应头里会回传这个 ID）。
-```
-
----
-
-## 三、Agent 管理
-
-### 管理后台能做的事
-
-| 操作 | 路径 | 生效方式 |
-|------|------|---------|
-| 改 Prompt | Admin → 编辑 → 修改 → 保存 | ✅ 即时生效 |
-| 改 Temperature | Admin → 编辑 → 修改 → 保存 | ✅ 即时生效 |
-| 改模型 (deepseek-chat/gpt-4o) | Admin → 编辑 → 修改 → 保存 | ✅ 即时生效 |
-| 开/关搜索工具 | Admin → 编辑 → 勾选 → 保存 | ✅ 即时生效 |
-| 填 Tavily Key | Admin → 编辑 → 填入 → 保存 | ✅ 即时生效 |
-| 新建 Agent | 左侧 → +新建 → 填名称/Prompt | ✅ 即时生效 |
-| 删除 Agent | 编辑 → 删除 | ✅ 即时生效 |
-| 在线测试 | Admin → 测试 Tab → 输入消息 | ✅ 实时 |
-
-### 文件配置方式（紧急时用）
-
-```yaml
-# 20-runtime/agent-platform/templates/agents.yaml - 修改后即时生效
-agents:
-  web-search:
-    name: "联网搜索助手"
-    enabled: true
-    model: "deepseek-chat"
-    temperature: 0.7
-    max_search_rounds: 1     # 省钱: 最多搜1轮
-    tavily_key: ""           # 支持热替换
-    tools: ["tavily_search"]
-    system_prompt: |
-      你是专业的联网搜索 AI 助手...
-```
-
----
-
-## 四、省钱策略（内置）
-
-| 策略 | 说明 |
-|------|------|
-| 最多搜 1 轮 | 每一回合最多一次 Tavily 调用（模型同时要求多次也只执行第一次） |
-| 智能触发 | LLM 自己判断值不值得搜，常识不搜 |
-| 结果限 3 条 | 一次搜索只取前 3 条，减少 token 消耗 |
-| Tavily basic 模式 | 选 basic depth，比 deep 便宜 5 倍 |
-| 缓存 | 相同 query 24h 内直接命中（待实现） |
-
----
-
-## 五、K3s 集群部署（客户要求高可用时）
-
-### 安装
+**要走路径 B**：打包前先准备 K3s 的离线文件和渲染好的清单。打包脚本会把 `30-deploy/k3s/`
+整个目录复制进包，所以这些文件都要放在那里，顺序不能反。
 
 ```bash
-# 在客户服务器上
-# 先下载 K3s 离线包（有网的机器）
+# 1) K3s 二进制、airgap 镜像、安装脚本 → 30-deploy/k3s/images/
 bash 30-deploy/k3s/download.sh
 
-# Master 节点（download.sh 会在 30-deploy/k3s/images/ 下生成安装脚本）
-bash 30-deploy/k3s/images/install-k3s-master.sh
+# 2) 缺口 1：生成的安装脚本会在现场 curl get.k3s.io，离线环境会失败。先把它下载下来
+curl -sfL https://get.k3s.io -o 30-deploy/k3s/images/install.sh
 
-# Worker 节点（填 Master IP）
-bash 30-deploy/k3s/images/install-k3s-worker.sh <MASTER_IP>
+# 3) 现场通常没有 helm，在这里渲染成一个普通 YAML。密钥不放进去（secrets.create=false），
+#    现场再单独创建；Postgres 密码会写进渲染结果，所以这个文件按含凭据的文件保管
+export PG_PASSWORD="$(openssl rand -hex 16)"     # 记下来，现场还要用
+export GATEWAY_URL="https://gateway.example.internal"   # 客户的 OpenAI 兼容网关，不知道就先留着，现场改
+helm template ai-fde-stack 30-deploy/helm/ai-fde-stack --namespace ai-fde-stack \
+  --set secrets.create=false \
+  --set postgresql.password="$PG_PASSWORD" \
+  --set agent.env.LITELLM_API_BASE="$GATEWAY_URL" \
+  --set ingress.host=agent.local \
+  > 30-deploy/k3s/rendered.yaml
 
-# 部署应用
-helm template ai-fde-stack 30-deploy/helm/ai-fde-stack --namespace ai-fde-stack | kubectl apply -f -
-
-# 查看状态
-kubectl -n ai-fde-stack get pods -o wide
-# → ai-fde-stack-xxx   1/1   Running   Node1
-# → ai-fde-stack-yyy   1/1   Running   Node2  ← 2副本分布在不同节点
+# 4) 打包
+bash scripts/build-offline-package.sh
 ```
 
-### 安全基线
+清单：
 
-详见 `30-deploy/security/baseline.zh-CN.md`
+- [ ] 包里有 `images/ai-fde-stack.tar` 和 `images/postgres16.tar`
+- [ ] `.env.example` 里没有真实的 key
+- [ ] 路径 B：`deploy/k3s/images/` 里有 `k3s`、airgap 镜像、`install.sh`、两个安装脚本，`deploy/k3s/rendered.yaml` 存在
+- [ ] 已经问到：客户网关地址和端口、网关的 key、能用哪个域名或 IP 访问
 
-主要配置:
-- 容器以非 root 用户运行 (UID 1000)
-- 只读根文件系统 (readOnlyRootFilesystem: true)
-- 禁止提权 (allowPrivilegeEscalation: false)
-- 删除所有 Linux 能力 (drop: ["ALL"])
-- 默认 seccomp 配置
-- 资源限制 (CPU/Memory)
+**退出条件**：拿着这一个 `.tar.gz`，断网也能完成阶段 2。
 
 ---
 
-## 六、飞书 Skills（开发工具用）
+## 阶段 2：安装
+
+先把包传上去并解压：
 
 ```bash
-# 在你的开发电脑上安装
-npx skills add https://open.feishu.cn
-
-# 然后 Claude Code / Cursor 就能操作飞书了
-# 用于你开发 Demo、写集成脚本时用
+scp packages/ai-fde-stack_*.tar.gz your-user@customer-host:~/
+ssh your-user@customer-host
+tar xzf ai-fde-stack_*.tar.gz
+cd ai-fde-stack_2.1.1_*/
 ```
 
-28 个 Skill 详见 [`integrations/feishu-skills.zh-CN.md`](integrations/feishu-skills.zh-CN.md)
+### 路径 A：单节点 Docker Compose
+
+```bash
+for f in images/*.tar; do docker load -i "$f"; done
+
+cp config/.env.example .env      # docker compose 读的是当前目录的 .env
+vi .env
+#   LITELLM_API_BASE   客户网关地址（必填）
+#   LITELLM_API_KEY    网关要求鉴权时必填
+#   ADMIN_TOKEN        要用管理后台就必填，不填 /admin 返回 503
+#   POSTGRES_PASSWORD  改掉 change-me（compose 会用它拼出 DATABASE_URL）
+#   TAVILY_API_KEY     可不填；不填时把 Agent 的搜索工具关掉，见阶段 3
+
+docker compose up -d
+curl -s http://127.0.0.1:8000/              # → {"service":"AI FDE Stack · Agent Runtime","version":"2.1.1",...}
+curl -s http://127.0.0.1:8000/v1/models     # → Agent 列表
+```
+
+### 路径 B：双节点 K3s
+
+三处已知缺口，下面的命令已经包含补救：
+
+1. 安装脚本会在线下载 get.k3s.io（阶段 1 已下载 `install.sh`，这里改成读本地文件）。
+2. master 安装脚本带了 `--disable=traefik`，而清单里的 Ingress 用的正是 traefik，不改就从集群外访问不到。
+3. 打包脚本只用 `docker save` 导出镜像，K3s 用的是 containerd，要在**每个节点**单独导入。
+
+```bash
+# —— master 节点 ——
+cd deploy/k3s/images
+sed -i 's#curl -sfL https://get.k3s.io |#cat install.sh |#' install-k3s-*.sh   # 缺口 1
+sed -i '/--disable=traefik/d' install-k3s-master.sh                            # 缺口 2
+bash install-k3s-master.sh
+cd ../../..
+
+# —— 每个 worker 节点：把整个解压目录拷过去，同样执行两条 sed，然后 ——
+#   cd deploy/k3s/images && bash install-k3s-worker.sh MASTER_IP && cd ../../..
+
+# —— 每个节点（master 和 worker 都要）——                                       缺口 3
+for f in images/*.tar; do sudo k3s ctr images import "$f"; done
+
+# —— 回到 master：应用清单，再创建密钥 ——
+sudo k3s kubectl apply -f deploy/k3s/rendered.yaml
+export PG_PASSWORD="阶段 1 记下的密码"
+export ADMIN_TOKEN="$(openssl rand -hex 24)"
+export LITELLM_API_KEY="网关的 key"
+sudo k3s kubectl -n ai-fde-stack create secret generic ai-fde-stack-secrets \
+  --from-literal=LITELLM_API_KEY="$LITELLM_API_KEY" \
+  --from-literal=DATABASE_URL="postgresql://agent:${PG_PASSWORD}@ai-fde-stack-postgres:5432/agent" \
+  --from-literal=ADMIN_TOKEN="$ADMIN_TOKEN" \
+  --from-literal=TAVILY_API_KEY=""
+sudo k3s kubectl -n ai-fde-stack rollout status deploy/ai-fde-stack
+
+# 验证
+export NODE_IP="任一节点 IP"
+sudo k3s kubectl -n ai-fde-stack get pods -o wide        # 两个 ai-fde-stack Pod 在不同节点
+curl -s -H 'Host: agent.local' "http://${NODE_IP}/v1/models"
+```
+
+清单：
+
+- [ ] 路径 A：`docker compose ps` 两个容器都是 healthy
+- [ ] 路径 B：两个应用 Pod 都是 Running，且 `NODE` 列不同（看实际调度结果，不看清单）
+- [ ] 不带 token 访问 `/admin/agents` 返回 401（设了 `ADMIN_TOKEN`）或 503（没设）
+- [ ] 网关端口在放行范围内：清单里的 NetworkPolicy 默认只放行 DNS、Postgres 和 **443**
+
+**退出条件**：在客户网络内的另一台机器上 `curl /v1/models` 能拿到 Agent 列表。
 
 ---
 
-## 七、常见问题
+## 阶段 3：配置
 
-### Q: 客户说没有网络，怎么部署？
-A: 用 scripts/build-offline-package.sh 在有网的机器上打包，把 tar.gz 带到客户环境。所有镜像都已打包在 images/ 里。
+用管理后台（`http://主机:8000/admin`，打开时弹窗输入 `ADMIN_TOKEN`）可以改 Prompt、模型、温度、
+搜索开关，新建或删除 Agent，在“在线测试”里对话。保存后运行时会按文件变化自动重载，不用重启。
 
-### Q: Tavily Key 没配置会怎样？
-A: Agent 启动正常，搜索功能不可用。LLM 判断需要搜索时会返回提示。客户可以在管理后台热填 Key。
+**但保存的内容存在哪里，决定了它能活多久：**
 
-### Q: 客户想把 Agent 部署到 K8s，不用 Docker Compose？
-A: 用 30-deploy/helm/ai-fde-stack/，支持 2 副本、反亲和、安全上下文。
+| 环境 | 管理后台改的是 | 什么时候会丢 | 正确的改法 |
+|---|---|---|---|
+| 路径 A | 容器里的 `/app/config/agents.yaml` | 容器被重建时（改了 `.env` 再 `docker compose up -d` 就会重建） | 改完立刻备份：`docker compose cp app:/app/config/agents.yaml ./agents.yaml.bak` |
+| 路径 B | **接到这次请求的那一个 Pod** 自己的副本 | 另一个 Pod 不会变；任何 Pod 重启都会恢复成 ConfigMap 的内容 | 后台只用来试；定稿后改 ConfigMap 并重启，见下 |
 
-### Q: 想加一个新的自定义 Agent？
-A: 两种方式:
-1. 管理后台 → +新建 Agent → 填 Prompt → 保存（不需要写代码）
-2. 直接编辑运行时的 agents.yaml（容器内 /app/config/agents.yaml） → 添加一段配置 → 保存
+```bash
+# 路径 B 改配置的正确方式
+sudo k3s kubectl -n ai-fde-stack edit configmap ai-fde-stack-config
+sudo k3s kubectl -n ai-fde-stack rollout restart deploy/ai-fde-stack
+```
 
-### Q: 客户 Chatbox 支持流式输出吗？
-A: 支持。SSE 流式，reasoning_content 放思考过程，content 放最终回答。
+没有 Tavily key 时，把 Agent 的 `tools` 清空（后台里取消勾选“Tavily 搜索”）。不清空的话，模型仍会决定去搜，
+拿到的是一条“Key 未配置”的提示文字，回答可能看起来像是查过资料，其实没有。
+
+清单：
+
+- [ ] 用客户写的问题测，不用你的演示问题
+- [ ] 一个需要搜索的问题和一个常识问题都测过（搜索开着时）
+- [ ] 这次回答的 token 消耗能在网关看板上看到
+- [ ] 定稿的配置已经写回持久位置（路径 A 的备份文件，或路径 B 的 ConfigMap）
+
+**退出条件**：一个 Agent 通过真实网关，回答了客户自己出的问题。
 
 ---
 
-## 八、交接与联系方式
+## 阶段 4：交接
 
-交付结束前，把这些写进交接文档，而不是留在个人手里：
+给客户 IT 的客户端配置：
+
+```
+提供商：OpenAI 兼容
+API 地址：http://主机:8000/v1        （路径 B：http://agent.local/v1，需要 DNS 或 hosts 指向节点）
+API Key：任意非空字符串
+模型：web-search（或管理后台里的 Agent 名）
+```
+
+**API Key 目前不校验，这是风险，不是配置说明。** 任何能连到这个端口的人都能调用，并消耗客户网关的额度。
+交接时把它写进已知风险，并约定访问限制：只开放给指定网段，或放到客户已有的、带鉴权的 API 网关后面。
+
+多轮对话：Chatbox、Cherry Studio 这类客户端每次都会带上完整历史，运行时直接使用。
+自己开发的客户端可以带 `X-Session-Id` 请求头，只发最新一条消息，历史由服务端从 Postgres 读取。
+
+交接文档至少包含：
 
 | 项 | 内容 |
 |---|---|
-| 现场负责人 | <姓名 / 工号> |
-| 值班通道 | <群 / 电话 / 工单系统> |
-| 升级路径 | <一线 → 二线 → 厂商> |
-| 已知风险 | <清单，指向 50-postmortems> |
-| 环境凭据 | 托管在 <密钥管理系统>，不写进任何文档 |
+| 现场负责人 | 姓名或工号 |
+| 值班通道 | 群、电话或工单系统 |
+| 升级路径 | 一线 → 二线 → 厂商 |
+| 访问地址与访问限制 | 地址，以及谁能访问 |
+| 配置存放位置 | 备份文件路径或 ConfigMap 名 |
+| 已知风险 | API Key 不校验、流式不可续传等，指向 [50-postmortems](../50-postmortems/README.zh-CN.md) |
+| 环境凭据 | 托管在客户的密钥管理系统，不写进任何文档 |
+
+清单：
+
+- [ ] 在**客户的**客户端里确认流式能逐字显示（很多客户端或代理会缓冲 SSE）
+- [ ] 访问限制已经落实，不只是写在文档里
+- [ ] 安装过程中你手输过的 key 都已经轮换
+- [ ] 一页运维说明已留下：怎么重启、日志在哪、出问题找谁
+
+**退出条件**：客户的客户端能流式对话，交接文档已经交给客户。
+
+---
+
+## 故障附录（按症状查）
+
+| 症状 | 原因 | 处理 |
+|---|---|---|
+| 安装卡在下载，最后超时 | 现场没有外网；路径 B 的安装脚本默认会 curl get.k3s.io | 所有东西进包；按阶段 2 的 sed 改成读本地 `install.sh` |
+| Pod 一直 `ErrImagePull` / `ImagePullBackOff` | 镜像没导入**这个节点**的 containerd | 在该节点执行 `sudo k3s ctr images import`；不要用 `imagePullPolicy: Always` |
+| 模型调用超时，看起来像模型慢 | NetworkPolicy 没放行 DNS 或网关端口（默认只放行 443，LiteLLM 常用 4000） | 让网关走 443，或在 `rendered.yaml` 的 egress 里加上网关端口后重新 apply |
+| 后台显示保存成功，之后改动不见了，或同一个问题两次答法不同 | 多副本各存一份配置；或容器、Pod 被重建 | 按阶段 3 的表格写回持久位置 |
+| Pod 被拒绝创建，提示违反 PodSecurity `restricted` | 改过 securityContext，或换了以 root 运行的镜像 | 按 [安全基线](../30-deploy/security/baseline.zh-CN.md) 恢复 |
+| 从集群外访问 Ingress 连不上或返回 404 | traefik 被安装脚本禁用；或请求没带对 Host | 按阶段 2 删掉 `--disable=traefik`；用 `-H 'Host: agent.local'` 或配好 DNS |
+| curl 能流式，客户的客户端却一次性显示 | 中间代理缓冲了 SSE | 运行时已经返回 `X-Accel-Buffering: no`；还要在客户的代理或网关上关掉缓冲 |
+| 问“最新”类问题，回答像编的 | Tavily key 没配，提示文字被当成搜索结果交给了模型 | 配上 key，或把该 Agent 的搜索工具关掉 |
+| `/admin` 返回 503 | 没设 `ADMIN_TOKEN` | 设置后重启；返回 401 则是弹窗里输入的 token 不对 |

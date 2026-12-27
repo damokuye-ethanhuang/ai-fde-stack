@@ -59,7 +59,7 @@ agents:
     model: "deepseek-chat"
     temperature: 0.7
     max_tokens: 4096
-    max_search_rounds: 1        # hard cost cap, see ADR-002
+    max_search_rounds: 1        # not read today: the cap is fixed at 1 in code, see below
     tools: [tavily_search]
     system_prompt: |
       Search only when the answer depends on information that changes over time.
@@ -67,6 +67,33 @@ agents:
 
 Environment: `DATABASE_URL`, `LITELLM_API_BASE`, `LITELLM_API_KEY`, `TAVILY_API_KEY`,
 `ADMIN_TOKEN`, `DEFAULT_LLM_MODEL`, `USE_REASONING`, `CORS_ORIGINS`, `LOG_LEVEL`.
+
+## Admin UI
+
+`/admin` is a built-in page. It prompts for `ADMIN_TOKEN` once and sends it as `X-Admin-Token`.
+
+| Tab | What it does |
+|---|---|
+| Agents | list, edit (name, description, prompt, model, temperature, search switch, Tavily key), create, delete |
+| Test | chat with one agent |
+| Tools | list available tools (only `tavily_search` today) |
+| Stats | total requests, last 24 h, top 5 agents; without a database, only the run mode. Token usage is in the `usage_logs` table but not shown on the page yet |
+
+A save rewrites `agents.yaml` as seen by this one process. How to keep configuration across replicas and
+container recreation: stage 3 of the [field delivery playbook](../10-playbooks/field-delivery.md).
+
+## Cost controls
+
+| Control | Actual behaviour |
+|---|---|
+| The model decides whether to search | the planning call offers the tools; trivial questions skip search. An agent with no tools skips the planning call entirely |
+| At most one search per turn | if the model asks for several, only the first runs ([ADR-002](../00-architecture/adr/002-single-search-cost-cap.md)). The cap is in code; `max_search_rounds` is not read today |
+| Result count | 3 by default, up to 5 if the model asks; each result is cut to 200 characters in the prompt |
+| Tavily `basic` depth | uses fewer credits than `advanced`; see Tavily's pricing for the exact rate |
+| Search results stay out of the session | they feed that turn's answer only, so later turns do not keep paying for them |
+| Session trimming | the system prompt plus the last 10 turns |
+
+Not done yet: caching identical queries, per-session or per-tenant budgets.
 
 ## Files
 

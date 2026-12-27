@@ -9,8 +9,8 @@ Playbook 是凌晨两点在客户现场翻开的东西。每篇都是"阶段 + �
 
 | 手册 | 什么时候用 | English |
 |---|---|---|
-| [现场交付](field-delivery.zh-CN.md) | 在客户网络里安装、驻场 | [field delivery](field-delivery.md) |
-| [飞书集成](integrations/feishu-skills.zh-CN.md) | 客户的对话入口是飞书 | [English](integrations/feishu-skills.md) |
+| [现场交付](field-delivery.zh-CN.md) | 把运行时装进客户网络：单节点 Compose 或双节点 K3s | [field delivery](field-delivery.md) |
+| [飞书作为对话入口](integrations/feishu.zh-CN.md) | 客户想在飞书里直接提问（目前需要另做桥接服务） | [English](integrations/feishu.md) |
 
 计划中（见 [TOPICS.zh-CN.md](../TOPICS.zh-CN.md) 待写清单）：
 

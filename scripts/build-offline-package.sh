@@ -38,7 +38,7 @@ cp .env.example "$OUT/config/"
 cat > "$OUT/README.md" <<'EOF'
 # AI FDE Stack — offline delivery bundle
 
-## 1. Load images (every node)
+## 1. Load images (Docker Compose only)
 
     for f in images/*.tar; do docker load -i "$f"; done
 
@@ -50,14 +50,13 @@ cat > "$OUT/README.md" <<'EOF'
 
 ## 3. K3s (2+ nodes, offline)
 
-    # after loading the images above, import them into containerd:
-    for f in images/*.tar; do sudo k3s ctr images import "$f"; done
+    # skip step 1 on K3s nodes; the installers import the app images themselves
+    bash deploy/k3s/images/install-k3s-master.sh             # master
+    bash deploy/k3s/images/install-k3s-worker.sh MASTER_IP   # each worker
 
-    # then render + apply the chart (replace CHANGE_ME in values.yaml first):
-    helm template ai-fde-stack deploy/helm/ai-fde-stack \
-      --namespace ai-fde-stack | kubectl apply -f -
-
-    kubectl -n ai-fde-stack get pods
+    # apply the manifest rendered before packing, then create the secret
+    sudo k3s kubectl apply -f deploy/k3s/rendered.yaml
+    # see 10-playbooks/field-delivery.md, stage 2, for the secret and the checks
 
 ## 4. Verify
 

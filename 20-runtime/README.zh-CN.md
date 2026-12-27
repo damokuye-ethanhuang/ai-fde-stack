@@ -56,7 +56,7 @@ agents:
     model: "deepseek-chat"
     temperature: 0.7
     max_tokens: 4096
-    max_search_rounds: 1        # 成本硬上限，见 ADR-002
+    max_search_rounds: 1        # 目前不生效：上限在代码里固定为 1，见下文
     tools: [tavily_search]
     system_prompt: |
       仅当需要实时信息时搜索，常识直接回答。
@@ -64,6 +64,33 @@ agents:
 
 环境变量：`DATABASE_URL`、`LITELLM_API_BASE`、`LITELLM_API_KEY`、`TAVILY_API_KEY`、
 `ADMIN_TOKEN`、`DEFAULT_LLM_MODEL`、`USE_REASONING`、`CORS_ORIGINS`、`LOG_LEVEL`。
+
+## 管理后台
+
+`/admin` 是一个内置页面，打开时弹窗输入 `ADMIN_TOKEN`，之后的请求带 `X-Admin-Token` 头。
+
+| 标签页 | 能做什么 |
+|---|---|
+| Agent | 列表、编辑（名称、描述、Prompt、模型、温度、搜索开关、Tavily Key）、新建、删除 |
+| 在线测试 | 选一个 Agent 直接对话 |
+| 工具 | 查看可用工具（目前只有 `tavily_search`） |
+| 统计 | 总请求数、近 24 小时请求数、请求最多的 5 个 Agent；没有数据库时只显示运行模式。token 用量在 `usage_logs` 表里，页面上还没有展示 |
+
+保存会改写 `agents.yaml`，只影响当前这个进程能看到的那份文件。多副本或容器重建时配置怎么保住，
+见[现场交付手册](../10-playbooks/field-delivery.zh-CN.md)的阶段 3。
+
+## 成本控制
+
+| 手段 | 实际行为 |
+|---|---|
+| 模型决定是否搜索 | 规划调用把工具交给模型，常识问题不搜。Agent 没有配置工具时，规划调用整个跳过 |
+| 每回合最多一次搜索 | 模型一次要求多个搜索，也只执行第一个（[ADR-002](../00-architecture/adr/002-single-search-cost-cap.zh-CN.md)）。上限写在代码里，`max_search_rounds` 字段目前不读 |
+| 搜索结果条数 | 默认 3 条，模型最多可以要 5 条；每条只截取前 200 字进入 prompt |
+| Tavily `basic` 深度 | 比 `advanced` 消耗的额度少，具体以 Tavily 的计费说明为准 |
+| 搜索结果不进会话 | 只用于当回合的回答，之后的回合不会一直为它付费 |
+| 会话压缩 | 只保留系统提示词和最近 10 轮 |
+
+还没有做的：相同查询的缓存、按会话或按租户的预算。
 
 ## 文件
 

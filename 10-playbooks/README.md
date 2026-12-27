@@ -9,8 +9,8 @@ conditions and a checklist — not a concept explainer.
 
 | Playbook | Use it when | 中文 |
 |---|---|---|
-| [Field delivery](field-delivery.md) | installing in a customer network, on site | [现场交付](field-delivery.zh-CN.md) |
-| [Feishu integration](integrations/feishu-skills.md) | the customer's chat surface is Feishu/Lark | [中文](integrations/feishu-skills.zh-CN.md) |
+| [Field delivery](field-delivery.md) | getting the runtime into a customer network: single-node Compose or two-node K3s | [现场交付](field-delivery.zh-CN.md) |
+| [Feishu as the chat surface](integrations/feishu.md) | the customer wants to ask from Feishu (needs a bridge service today) | [中文](integrations/feishu.zh-CN.md) |
 
 Planned (see [TOPICS.md](../TOPICS.md) backlog):
 

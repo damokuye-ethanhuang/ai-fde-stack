@@ -39,19 +39,23 @@ Postgres StatefulSet + PVC + Service、应用 Deployment（init 容器播种可�
 - **配置卷必须可写。** ConfigMap 挂载即使写 `readOnly: false` 也是只读的 —— 所以用 init 容器
   把内容播种到 `emptyDir`。
 - **NetworkPolicy 的 `except` 会掐断 Pod 互通。** 抄那种"排除 RFC1918"的策略，应用就再也连不上
-  Postgres 和网关。本 chart 的策略显式放行 DNS、Postgres、443。
+  Postgres 和网关。本 chart 的策略显式放行 DNS、Postgres、443；网关在别的端口（LiteLLM 默认 4000）时，
+  把端口写进 `networkPolicy.gatewayPorts`。
 
 ## K3s 离线
 
 ```bash
-# 在有网的机器上
-bash 30-deploy/k3s/download.sh v1.31.2+k3s1     # 生成加入 token 和安装脚本
+# 在有网的机器上：K3s 二进制、airgap 镜像、官方 install.sh、节点安装脚本
+bash 30-deploy/k3s/download.sh v1.31.2+k3s1
+bash scripts/build-offline-package.sh            # 和应用镜像一起打包
 
-# 现场，每个节点
-for f in images/*.tar; do sudo k3s ctr images import "$f"; done
-bash install-k3s-master.sh                       # master
-bash install-k3s-worker.sh <MASTER_IP>           # worker
+# 现场，每个节点都解压完整离线包
+bash deploy/k3s/images/install-k3s-master.sh                 # master
+bash deploy/k3s/images/install-k3s-worker.sh MASTER_IP       # worker
 ```
+
+安装脚本不联网，并且会把包里 `images/` 下的应用镜像放进 K3s 的自动导入目录。完整步骤见
+[现场交付手册](../10-playbooks/field-delivery.zh-CN.md)。
 
 加入 token 每次下载现生成，写到 `run/k3s-token` —— 不硬编码、不进仓库。
 

@@ -13,3 +13,7 @@ package.json
 run/
 secrets/
 *.log
+
+# K3s offline files and the rendered manifest (holds the Postgres password)
+30-deploy/k3s/images/
+30-deploy/k3s/rendered.yaml

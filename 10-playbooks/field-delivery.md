@@ -14,7 +14,7 @@ Pick the install path before you travel:
 | Path | When | Status |
 |---|---|---|
 | **A. Single-node Docker Compose** | default; POC, pilot, one machine | works as is |
-| **B. Two-node K3s** | the customer wants HA and has no Kubernetes of their own | works, with three known gaps patched by the steps below |
+| **B. Two-node K3s** | the customer wants HA and has no Kubernetes of their own | works; not yet run end to end on a real offline cluster |
 
 If the customer already runs Kubernetes and a registry, use neither; see
 [deploying onto a customer's internal K8s](../30-deploy/airgap-delivery/README.md).
@@ -48,13 +48,10 @@ bash scripts/build-offline-package.sh          # defaults to 2.1.1
 `30-deploy/k3s/` directory, so everything goes there, in this order.
 
 ```bash
-# 1) K3s binary, airgap images and installers → 30-deploy/k3s/images/
+# 1) K3s binary, airgap images, the official install.sh and two node installers → 30-deploy/k3s/images/
 bash 30-deploy/k3s/download.sh
 
-# 2) Gap 1: the generated installers curl get.k3s.io on site, which fails offline. Fetch it now.
-curl -sfL https://get.k3s.io -o 30-deploy/k3s/images/install.sh
-
-# 3) Sites rarely have helm: render plain YAML here. Secrets stay out (secrets.create=false) and are
+# 2) Sites rarely have helm: render plain YAML here. Secrets stay out (secrets.create=false) and are
 #    created on site; the Postgres password is in the output, so treat the file as a credential.
 export PG_PASSWORD="$(openssl rand -hex 16)"     # keep it; stage 2 needs it
 export GATEWAY_URL="https://gateway.example.internal"   # customer's OpenAI-compatible gateway; edit on site if unknown
@@ -64,8 +61,10 @@ helm template ai-fde-stack 30-deploy/helm/ai-fde-stack --namespace ai-fde-stack 
   --set agent.env.LITELLM_API_BASE="$GATEWAY_URL" \
   --set ingress.host=agent.local \
   > 30-deploy/k3s/rendered.yaml
+#   if the gateway is not on 443 (LiteLLM defaults to 4000), add: --set 'networkPolicy.gatewayPorts={4000}'
+#   otherwise the NetworkPolicy blocks model calls
 
-# 4) pack
+# 3) pack
 bash scripts/build-offline-package.sh
 ```
 
@@ -74,6 +73,7 @@ Checklist:
 - [ ] the bundle has `images/ai-fde-stack.tar` and `images/postgres16.tar`
 - [ ] `.env.example` holds no real key
 - [ ] path B: `deploy/k3s/images/` has `k3s`, the airgap images, `install.sh` and both installers; `deploy/k3s/rendered.yaml` exists
+- [ ] path B: gateway port confirmed; if it is not 443, `networkPolicy.gatewayPorts` was set at render time
 - [ ] you know the gateway address and port, its key, and the hostname or IP users will reach
 
 **Exit condition**: with this one `.tar.gz` and no network, stage 2 can be completed.
@@ -111,26 +111,16 @@ curl -s http://127.0.0.1:8000/v1/models     # → agent list
 
 ### Path B — two-node K3s
 
-Three known gaps; the commands below already patch them:
-
-1. The installers download get.k3s.io (stage 1 saved `install.sh`; here they are pointed at it).
-2. The master installer passes `--disable=traefik`, but the manifest's Ingress uses traefik: without
-   the fix nothing outside the cluster can reach the app.
-3. The packer exports images with `docker save`; K3s runs containerd, so import on **every node**.
+The installers read only files from the bundle and never go online. They also place the app images
+from the bundle's `images/` into K3s's auto-import directory, so K3s loads them into containerd on start.
+Every node therefore needs the whole unpacked directory.
 
 ```bash
 # —— master ——
-cd deploy/k3s/images
-sed -i 's#curl -sfL https://get.k3s.io |#cat install.sh |#' install-k3s-*.sh   # gap 1
-sed -i '/--disable=traefik/d' install-k3s-master.sh                            # gap 2
-bash install-k3s-master.sh
-cd ../../..
+bash deploy/k3s/images/install-k3s-master.sh
 
-# —— each worker: copy the unpacked directory over, run the same two sed lines, then ——
-#   cd deploy/k3s/images && bash install-k3s-worker.sh MASTER_IP && cd ../../..
-
-# —— every node, master and workers ——                                          gap 3
-for f in images/*.tar; do sudo k3s ctr images import "$f"; done
+# —— each worker: copy the unpacked directory over, then ——
+#   bash deploy/k3s/images/install-k3s-worker.sh MASTER_IP
 
 # —— back on the master: apply the manifest, then create the secret ——
 sudo k3s kubectl apply -f deploy/k3s/rendered.yaml
@@ -241,12 +231,12 @@ Checklist:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| install hangs on a download, then times out | no egress; path B installers curl get.k3s.io by default | everything in the bundle; apply the stage 2 sed to read the local `install.sh` |
-| pod stuck in `ErrImagePull` / `ImagePullBackOff` | the image was not imported into **this node's** containerd | `sudo k3s ctr images import` on that node; never `imagePullPolicy: Always` |
-| model calls time out, looks like a slow model | NetworkPolicy blocks DNS or the gateway port (only 443 by default; LiteLLM often listens on 4000) | serve the gateway on 443, or add its port to the egress rule in `rendered.yaml` and re-apply |
+| install hangs on a download, then times out | no egress, and some step still goes online (for example installers generated by an older version) | everything in the bundle; regenerate the installers with the current `download.sh` |
+| pod stuck in `ErrImagePull` / `ImagePullBackOff` | the image was not imported into **this node's** containerd (the installer prints a warning when it finds no `images/`) | on that node, `for f in images/*.tar; do sudo k3s ctr images import "$f"; done`; never `imagePullPolicy: Always` |
+| model calls time out, looks like a slow model | NetworkPolicy blocks DNS or the gateway port (only 443 by default; LiteLLM often listens on 4000) | set `networkPolicy.gatewayPorts` at render time, or add the port to the egress rule in `rendered.yaml` and re-apply |
 | the UI says saved, then the change is gone, or the same question gets two styles of answer | each replica keeps its own copy; or the container or pod was recreated | write it back to a durable place, per the stage 3 table |
 | pod rejected for violating PodSecurity `restricted` | securityContext edited, or an image that runs as root | restore it per the [security baseline](../30-deploy/security/baseline.md) |
-| Ingress unreachable from outside, or 404 | traefik disabled by the installer; or the wrong Host header | remove `--disable=traefik` as in stage 2; send `-H 'Host: agent.local'` or set up DNS |
+| Ingress unreachable from outside, or 404 | the wrong Host header; or installers from an older version that pass `--disable=traefik` | send `-H 'Host: agent.local'` or set up DNS; regenerate the installers with the current `download.sh` |
 | streams in curl, arrives all at once in the customer's client | a proxy in between buffers SSE | the runtime already sends `X-Accel-Buffering: no`; turn buffering off at their proxy or gateway too |
 | "latest" questions get answers that look invented | no Tavily key: the notice text reached the model as a search result | set the key, or turn that agent's search tool off |
 | `/admin` answers 503 | `ADMIN_TOKEN` unset | set it and restart; a 401 means the token typed into the prompt is wrong |

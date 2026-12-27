@@ -40,19 +40,23 @@ Notes that cost people a day:
   `readOnly: false` — which is why an `emptyDir` is seeded by an init container.
 - **NetworkPolicy `except` blocks break pod-to-pod traffic.** If you copy a policy that excludes
   RFC1918, the app can no longer reach Postgres or the gateway. This chart's policy allows DNS,
-  Postgres, and 443 explicitly.
+  Postgres, and 443 explicitly; for a gateway on another port (LiteLLM defaults to 4000), list it in
+  `networkPolicy.gatewayPorts`.
 
 ## K3s offline
 
 ```bash
-# on a networked machine
-bash 30-deploy/k3s/download.sh v1.31.2+k3s1     # generates a join token + installers
+# on a networked machine: K3s binary, airgap images, the official install.sh, node installers
+bash 30-deploy/k3s/download.sh v1.31.2+k3s1
+bash scripts/build-offline-package.sh            # bundle them with the app images
 
-# on site, every node
-for f in images/*.tar; do sudo k3s ctr images import "$f"; done
-bash install-k3s-master.sh                       # master
-bash install-k3s-worker.sh <MASTER_IP>           # worker
+# on site, every node has the whole unpacked bundle
+bash deploy/k3s/images/install-k3s-master.sh                 # master
+bash deploy/k3s/images/install-k3s-worker.sh MASTER_IP       # worker
 ```
+
+The installers never go online, and they place the bundle's app images (`images/`) in K3s's auto-import
+directory. Full procedure: [field delivery playbook](../10-playbooks/field-delivery.md).
 
 The join token is generated per download and written to `run/k3s-token` — never hard-coded, never
 committed.

@@ -13,7 +13,7 @@
 | 路径 | 什么时候选 | 状态 |
 |---|---|---|
 | **A. 单节点 Docker Compose** | 默认；POC、试点、客户只给一台机器 | 可直接使用 |
-| **B. 双节点 K3s** | 客户要求高可用，且没有自己的 K8s | 可用，但有三处已知缺口，按本文的补救步骤做 |
+| **B. 双节点 K3s** | 客户要求高可用，且没有自己的 K8s | 可用；还没有在真实离线集群上完整跑过 |
 
 客户已经有自己的 K8s 和镜像仓库时，两条都不走，看[在客户内网 K8s 上部署](../30-deploy/airgap-delivery/README.zh-CN.md)。
 
@@ -46,13 +46,10 @@ bash scripts/build-offline-package.sh          # 默认版本 2.1.1
 整个目录复制进包，所以这些文件都要放在那里，顺序不能反。
 
 ```bash
-# 1) K3s 二进制、airgap 镜像、安装脚本 → 30-deploy/k3s/images/
+# 1) K3s 二进制、airgap 镜像、官方 install.sh、两个节点安装脚本 → 30-deploy/k3s/images/
 bash 30-deploy/k3s/download.sh
 
-# 2) 缺口 1：生成的安装脚本会在现场 curl get.k3s.io，离线环境会失败。先把它下载下来
-curl -sfL https://get.k3s.io -o 30-deploy/k3s/images/install.sh
-
-# 3) 现场通常没有 helm，在这里渲染成一个普通 YAML。密钥不放进去（secrets.create=false），
+# 2) 现场通常没有 helm，在这里渲染成一个普通 YAML。密钥不放进去（secrets.create=false），
 #    现场再单独创建；Postgres 密码会写进渲染结果，所以这个文件按含凭据的文件保管
 export PG_PASSWORD="$(openssl rand -hex 16)"     # 记下来，现场还要用
 export GATEWAY_URL="https://gateway.example.internal"   # 客户的 OpenAI 兼容网关，不知道就先留着，现场改
@@ -62,8 +59,10 @@ helm template ai-fde-stack 30-deploy/helm/ai-fde-stack --namespace ai-fde-stack 
   --set agent.env.LITELLM_API_BASE="$GATEWAY_URL" \
   --set ingress.host=agent.local \
   > 30-deploy/k3s/rendered.yaml
+#   网关不在 443 端口（LiteLLM 默认 4000）时，再加一行：--set 'networkPolicy.gatewayPorts={4000}'
+#   否则 NetworkPolicy 会挡住模型调用
 
-# 4) 打包
+# 3) 打包
 bash scripts/build-offline-package.sh
 ```
 
@@ -72,6 +71,7 @@ bash scripts/build-offline-package.sh
 - [ ] 包里有 `images/ai-fde-stack.tar` 和 `images/postgres16.tar`
 - [ ] `.env.example` 里没有真实的 key
 - [ ] 路径 B：`deploy/k3s/images/` 里有 `k3s`、airgap 镜像、`install.sh`、两个安装脚本，`deploy/k3s/rendered.yaml` 存在
+- [ ] 路径 B：网关端口已确认；不是 443 的话，渲染时加了 `networkPolicy.gatewayPorts`
 - [ ] 已经问到：客户网关地址和端口、网关的 key、能用哪个域名或 IP 访问
 
 **退出条件**：拿着这一个 `.tar.gz`，断网也能完成阶段 2。
@@ -109,25 +109,15 @@ curl -s http://127.0.0.1:8000/v1/models     # → Agent 列表
 
 ### 路径 B：双节点 K3s
 
-三处已知缺口，下面的命令已经包含补救：
-
-1. 安装脚本会在线下载 get.k3s.io（阶段 1 已下载 `install.sh`，这里改成读本地文件）。
-2. master 安装脚本带了 `--disable=traefik`，而清单里的 Ingress 用的正是 traefik，不改就从集群外访问不到。
-3. 打包脚本只用 `docker save` 导出镜像，K3s 用的是 containerd，要在**每个节点**单独导入。
+安装脚本只读包里的文件，不联网；它还会把包里 `images/` 下的应用镜像放进 K3s 的自动导入目录，
+K3s 启动时自动导入 containerd。所以每个节点都要有完整的解压目录。
 
 ```bash
 # —— master 节点 ——
-cd deploy/k3s/images
-sed -i 's#curl -sfL https://get.k3s.io |#cat install.sh |#' install-k3s-*.sh   # 缺口 1
-sed -i '/--disable=traefik/d' install-k3s-master.sh                            # 缺口 2
-bash install-k3s-master.sh
-cd ../../..
+bash deploy/k3s/images/install-k3s-master.sh
 
-# —— 每个 worker 节点：把整个解压目录拷过去，同样执行两条 sed，然后 ——
-#   cd deploy/k3s/images && bash install-k3s-worker.sh MASTER_IP && cd ../../..
-
-# —— 每个节点（master 和 worker 都要）——                                       缺口 3
-for f in images/*.tar; do sudo k3s ctr images import "$f"; done
+# —— 每个 worker 节点：把整个解压目录拷过去，然后 ——
+#   bash deploy/k3s/images/install-k3s-worker.sh MASTER_IP
 
 # —— 回到 master：应用清单，再创建密钥 ——
 sudo k3s kubectl apply -f deploy/k3s/rendered.yaml
@@ -234,12 +224,12 @@ API Key：任意非空字符串
 
 | 症状 | 原因 | 处理 |
 |---|---|---|
-| 安装卡在下载，最后超时 | 现场没有外网；路径 B 的安装脚本默认会 curl get.k3s.io | 所有东西进包；按阶段 2 的 sed 改成读本地 `install.sh` |
-| Pod 一直 `ErrImagePull` / `ImagePullBackOff` | 镜像没导入**这个节点**的 containerd | 在该节点执行 `sudo k3s ctr images import`；不要用 `imagePullPolicy: Always` |
-| 模型调用超时，看起来像模型慢 | NetworkPolicy 没放行 DNS 或网关端口（默认只放行 443，LiteLLM 常用 4000） | 让网关走 443，或在 `rendered.yaml` 的 egress 里加上网关端口后重新 apply |
+| 安装卡在下载，最后超时 | 现场没有外网，而某一步还在联网（比如用了旧版本生成的安装脚本） | 所有东西进包；用当前的 `download.sh` 重新生成安装脚本 |
+| Pod 一直 `ErrImagePull` / `ImagePullBackOff` | 镜像没导入**这个节点**的 containerd（安装时没找到 `images/`，脚本会打印警告） | 在该节点执行 `for f in images/*.tar; do sudo k3s ctr images import "$f"; done`；不要用 `imagePullPolicy: Always` |
+| 模型调用超时，看起来像模型慢 | NetworkPolicy 没放行 DNS 或网关端口（默认只放行 443，LiteLLM 常用 4000） | 渲染时设置 `networkPolicy.gatewayPorts`，或在 `rendered.yaml` 的 egress 里加上网关端口后重新 apply |
 | 后台显示保存成功，之后改动不见了，或同一个问题两次答法不同 | 多副本各存一份配置；或容器、Pod 被重建 | 按阶段 3 的表格写回持久位置 |
 | Pod 被拒绝创建，提示违反 PodSecurity `restricted` | 改过 securityContext，或换了以 root 运行的镜像 | 按 [安全基线](../30-deploy/security/baseline.zh-CN.md) 恢复 |
-| 从集群外访问 Ingress 连不上或返回 404 | traefik 被安装脚本禁用；或请求没带对 Host | 按阶段 2 删掉 `--disable=traefik`；用 `-H 'Host: agent.local'` 或配好 DNS |
+| 从集群外访问 Ingress 连不上或返回 404 | 请求没带对 Host；或用了旧版本生成的、带 `--disable=traefik` 的安装脚本 | 用 `-H 'Host: agent.local'` 或配好 DNS；用当前的 `download.sh` 重新生成安装脚本 |
 | curl 能流式，客户的客户端却一次性显示 | 中间代理缓冲了 SSE | 运行时已经返回 `X-Accel-Buffering: no`；还要在客户的代理或网关上关掉缓冲 |
 | 问“最新”类问题，回答像编的 | Tavily key 没配，提示文字被当成搜索结果交给了模型 | 配上 key，或把该 Agent 的搜索工具关掉 |
 | `/admin` 返回 503 | 没设 `ADMIN_TOKEN` | 设置后重启；返回 401 则是弹窗里输入的 token 不对 |

@@ -72,3 +72,7 @@ networkPolicy:
   # Widen deliberately: `except`-style private-CIDR blocks break pod-to-pod traffic.
   enabled: true
   allowInternetHttps: true
+  # Extra egress ports for a model gateway that is not on 443 (the port in LITELLM_API_BASE;
+  # LiteLLM listens on 4000 by default). Empty by default: set it, e.g. [4000], or model
+  # calls time out and look like a slow model.
+  gatewayPorts: []

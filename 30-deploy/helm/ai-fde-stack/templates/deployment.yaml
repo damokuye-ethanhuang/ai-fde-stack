@@ -321,6 +321,14 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+{{- with .Values.networkPolicy.gatewayPorts }}
+    # Model gateway on a non-443 port (LITELLM_API_BASE).
+    - ports:
+{{- range . }}
+        - protocol: TCP
+          port: {{ . }}
+{{- end }}
+{{- end }}
 {{- if .Values.networkPolicy.allowInternetHttps }}
     # Model gateway / search API over HTTPS. Narrow this to your gateway CIDR.
     - ports:
